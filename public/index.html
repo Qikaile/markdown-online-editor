@@ -14,12 +14,9 @@
     <meta name="twitter:title" content="Nibora 云笺 - 在线 Markdown 编辑器" />
     <meta name="twitter:description" content="Nibora 云笺，是一款基于 Vue、Vditor 的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持流程图、甘特图、时序图、任务列表、五线谱，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等等。" />
     <meta name="twitter:image" content="https://image.nicelinks.site/markdown.png" />
-    <!-- 第三方资源域名预连接，缩短 CDN 脚本与字体首次握手耗时 -->
-    <link rel="preconnect" href="https://cdn.jsdmirror.com">
-    <link rel="dns-prefetch" href="https://cdn.jsdmirror.com">
-    <link rel="preconnect" href="https://www.googletagmanager.com">
+    <!-- Vditor 资源由本站同源提供，免跨域握手并可设置一年强缓存 -->
     <!-- Lute 是编辑器初始化的必需依赖，提前并行下载，Vditor 初始化时可直接命中缓存 -->
-    <link rel="preload" as="script" href="https://cdn.jsdmirror.com/npm/vditor@3.4.6/dist/js/lute/lute.min.js">
+    <link rel="preload" as="script" href="/vendor/vditor/dist/js/lute/lute.min.js">
     <script>
       /* 一次性修复：删除当前文档中未闭合的代码围栏起始行（``` 或 ~~~） */
       (function () {

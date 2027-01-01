@@ -66,6 +66,39 @@ function json(data, status = 200) {
   })
 }
 
+/**
+ * 从入口 HTML 提取首屏关键资源，生成 Link 响应头。
+ * Zone 开启 Early Hints 后，Cloudflare 会在 103 阶段提前下发这些 preload 提示。
+ */
+function buildHtmlPreloadLink(html) {
+  if (!html || typeof html !== 'string') return ''
+  const hints = []
+  const seen = new Set()
+  const attr = (tag, name) => {
+    const m = tag.match(
+      new RegExp('\\b' + name + '\\s*=\\s*(?:"([^"]+)"|\'([^\']+)\'|([^\\s>]+))', 'i')
+    )
+    return m ? m[1] || m[2] || m[3] : ''
+  }
+  const add = (href, as) => {
+    if (!href || seen.has(href) || !/^\/(css|js|vendor)\//.test(href)) return
+    const type = as === 'style' || /\.css(?:\?|$)/.test(href) ? 'style' : 'script'
+    seen.add(href)
+    hints.push(`<${href}>; rel=preload; as=${type}`)
+  }
+  const linkRe = /<link\b[^>]*>/gi
+  let match
+  while ((match = linkRe.exec(html))) {
+    if (!/\brel\s*=\s*['"]?preload['"]?/i.test(match[0])) continue
+    add(attr(match[0], 'href'), attr(match[0], 'as'))
+  }
+  const scriptRe = /<script\b[^>]*>/gi
+  while ((match = scriptRe.exec(html))) {
+    add(attr(match[0], 'src'), 'script')
+  }
+  return hints.join(', ')
+}
+
 /* ---------- WebDAV 同源代理 ---------- */
 
 const WEBDAV_CORS_HEADERS = {
@@ -1955,7 +1988,40 @@ export default {
       url.pathname
     )
     if (!isApiPath && ['GET', 'HEAD'].includes(request.method) && env && env.ASSETS) {
-      return env.ASSETS.fetch(request)
+      const assetRes = await env.ASSETS.fetch(request)
+      if (assetRes.ok) {
+        let cacheControl = ''
+        if (/^\/(js|css|fonts|vendor)\//.test(url.pathname)) {
+          // 构建产物带内容哈希，Vditor 发行版本固定在 3.4.6，均可长期强缓存
+          cacheControl = 'public, max-age=31536000, immutable'
+        } else if (
+          /^\/(img|vditor-content-theme)\//.test(url.pathname) ||
+          /^\/(favicon\.ico|manifest\.json|site\.webmanifest|android-chrome-\d+x\d+\.png)$/.test(
+            url.pathname
+          )
+        ) {
+          cacheControl = 'public, max-age=604800'
+        }
+        let preloadLink = ''
+        if (request.method === 'GET' && /text\/html/i.test(assetRes.headers.get('Content-Type') || '')) {
+          try {
+            preloadLink = buildHtmlPreloadLink(await assetRes.clone().text())
+          } catch (e) {
+            preloadLink = ''
+          }
+        }
+        if (cacheControl || preloadLink) {
+          const headers = new Headers(assetRes.headers)
+          if (cacheControl) headers.set('Cache-Control', cacheControl)
+          if (preloadLink) headers.set('Link', preloadLink)
+          return new Response(assetRes.body, {
+            status: assetRes.status,
+            statusText: assetRes.statusText,
+            headers
+          })
+        }
+      }
+      return assetRes
     }
 
     if (request.method !== 'POST' || url.pathname !== '/upload') {

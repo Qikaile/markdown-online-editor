@@ -126,6 +126,7 @@
 <script>
 import Vditor from 'vditor'
 import HeaderNav from './partials/HeaderNav'
+import { VDITOR_CDN } from '@helper/vditorCdn'
 import { danyaTransform } from '@helper/danyaTransform'
 import { bindVegaAutoRender } from '@helper/vegaRenderer'
 import { bindInfographicAutoRender } from '@helper/infographicRenderer'
@@ -448,7 +449,7 @@ export default {
       const initialContent = getDocumentContent(this.activeDocId)
       this.ensureEchartsFor(initialContent)
       const options = {
-        cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
+        cdn: VDITOR_CDN,
         value: initialContent,
         cache: { enable: false },
         width: '100%',
@@ -499,7 +500,7 @@ export default {
           actions: [],
           math: { engine: 'KaTeX', inlineDigit: true, macros: {} },
           transform: danyaTransform,
-          cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
+          cdn: VDITOR_CDN,
           theme: {
             current: initialTheme === 'dark' ? 'dark' : 'light',
             path: `${process.env.BASE_URL}vditor-content-theme`

@@ -32,8 +32,11 @@ function cleanPrerenderedHtml(html) {
     .replace(/<script[^>]*src="https:\/\/cdn\.jsdmirror\.com\/[^"]*"[^>]*><\/script>/g, '')
     .replace(/<link[^>]*rel="stylesheet"[^>]*href="\/css\/chunk-[^"]*"[^>]*>/g, '')
     .replace(/<link[^>]*href="\/css\/chunk-[^"]*"[^>]*rel="stylesheet"[^>]*>/g, '')
-    // 入口脚本改为 defer：先绘制预渲染骨架，再执行脚本接管交互
-    .replace(/<script src="(\/js\/[^"]+\.js)"><\/script>/g, '<script src="$1" defer></script>')
+    // 入口脚本改为 defer：先解析 HTML，再执行脚本接管交互（兼容压缩后的无引号属性）
+    .replace(
+      /<script src=(?:"(\/js\/[^"]+\.js)"|(\/js\/[^ >]+\.js))><\/script>/g,
+      (_, quoted, bare) => `<script src="${quoted || bare}" defer></script>`
+    )
 }
 
 // https://github.com/vuejs/vue-docs-zh-cn/blob/master/vue-cli/config.md

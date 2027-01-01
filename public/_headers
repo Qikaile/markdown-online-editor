@@ -1,0 +1,25 @@
+# 带内容哈希的构建产物与固定版本的 Vditor 静态资源：一年不可变缓存
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 图标与主题样式：一周缓存
+/img/*
+  Cache-Control: public, max-age=604800
+/vditor-content-theme/*
+  Cache-Control: public, max-age=604800
+/favicon.ico
+  Cache-Control: public, max-age=604800
+/manifest.json
+  Cache-Control: public, max-age=604800
+/site.webmanifest
+  Cache-Control: public, max-age=604800
+
+# HTML 入口始终回源校验，避免发布后旧页面滞留
+/*
+  Cache-Control: public, max-age=0, must-revalidate

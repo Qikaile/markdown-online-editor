@@ -34,3 +34,6 @@ tests/coverage
 
 # Wrangler local cache
 .wrangler/
+
+# Vditor static assets copied at build time
+/public/vendor/

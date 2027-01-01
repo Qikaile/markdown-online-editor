@@ -8,6 +8,7 @@
 
 <script>
 import Vditor from 'vditor'
+import { VDITOR_CDN } from '@helper/vditorCdn'
 import { danyaTransform } from '@helper/danyaTransform'
 import { bindVegaAutoRender } from '@helper/vegaRenderer'
 import { bindInfographicAutoRender } from '@helper/infographicRenderer'
@@ -54,16 +55,16 @@ export default {
   methods: {
     initVditor() {
       const options = {
-        cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
+        cdn: VDITOR_CDN,
         width: '61.8%',
         mode: 'sv',
         preview: {
           delay: 100,
           show: true,
           transform: danyaTransform,
-          cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
+          cdn: VDITOR_CDN,
           theme: {
-            path: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6/dist/css/content-theme'
+            path: `${VDITOR_CDN}/dist/css/content-theme`
           }
         }
       }
