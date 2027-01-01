@@ -214,7 +214,9 @@ async function requestEmailAuth(config, path, payload) {
   } catch (e) {
     throw new Error(`云端返回 HTTP ${res.status}，且不是有效的 JSON`)
   }
-  if (!res.ok || data.message) throw new Error(data.message || `云端返回 HTTP ${res.status}`)
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.message || `云端返回 HTTP ${res.status}`)
+  }
   return data
 }
 
@@ -252,7 +254,9 @@ export async function requestAuth(config, path, options) {
     clearAccountSession()
     throw new Error('登录已过期，请重新登录（GitHub 或邮箱验证码）')
   }
-  if (!res.ok || data.message) throw new Error(data.message || `云端返回 HTTP ${res.status}`)
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.message || `云端返回 HTTP ${res.status}`)
+  }
   return data
 }
 

@@ -54,7 +54,7 @@
               >
                 {{ busy ? '存入中…' : '存入当前文章' }}
               </button>
-              <button type="button" class="webdav-btn" :disabled="busy" @click="loadDocs">
+              <button type="button" class="webdav-btn" :disabled="busy" @click="refreshDocs">
                 刷新列表
               </button>
             </div>
@@ -276,9 +276,12 @@ export default {
       if (Number.isNaN(date.getTime())) return String(value)
       return date.toLocaleString('zh-CN', { hour12: false })
     },
+    refreshDocs() {
+      this.message = ''
+      this.loadDocs()
+    },
     async loadDocs() {
       this.docsLoading = true
-      this.message = ''
       try {
         const data = await listDocs()
         this.documents = Array.isArray(data && data.documents) ? data.documents : []
