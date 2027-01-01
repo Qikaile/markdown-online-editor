@@ -7,6 +7,7 @@
   "scripts": {
     "start": "yarn serve",
     "serve": "vue-cli-service serve --open",
+    "webdav:serve": "node webdav-proxy.js",
     "build": "vue-cli-service build",
     "watcher": "onchange \"src/**/**/*.{js,css,scss,vue}\" -- prettier --write {{changed}}",
     "prettier": "prettier --write \"src/**/**/*.{js,css,scss,vue}\"",
@@ -25,6 +26,7 @@
     "canvg": "^2.0.0",
     "element-ui": "^2.12.0",
     "hint.css": "^2.6.0",
+    "html-to-docx": "2.0.0",
     "html2canvas": "^1.0.0-rc.3",
     "html2pdf.js": "^0.9.1",
     "lodash": "4.17.15",

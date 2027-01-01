@@ -1,0 +1,17 @@
+/* danya · 亮色入口
+   只负责按顺序拼装 danya/ 下的模块：改样式进对应模块，改配色改 danya/variables.css。
+   顺序有意义——变量最先加载，ui / table 靠后以便覆盖基础样式。 */
+
+@import "variables.css";
+@import "fonts.css";
+@import "base.css";
+@import "headings.css";
+@import "typography.css";
+@import "blockquote.css";
+@import "code.css";
+@import "codemirror.css";
+@import "table.css";
+@import "math.css";
+@import "image.css";
+@import "toc.css";
+@import "ui.css";

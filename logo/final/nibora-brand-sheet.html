@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nibora 云笺 · 品牌视觉规范</title>
+<style>
+  :root{
+    --ink:#323333; --muted:#6b7280; --line:#e5e8ee; --paper:#f7f8fa;
+    --blue:#28AAE2; --orange:#F7B116; --green:#BED63B; --accent:#2563eb;
+    --dark:#1c1f24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.65;padding:48px 32px 80px}
+  .wrap{max-width:1080px;margin:0 auto}
+  .cover{background:#fff;border:1px solid var(--line);border-radius:16px;padding:48px 56px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;gap:32px}
+  .cover h1{font-size:30px;letter-spacing:.02em;margin-bottom:8px}
+  .cover p{color:var(--muted);font-size:14px}
+  .cover-tag{display:inline-block;margin-top:18px;padding:6px 14px;border-radius:999px;background:#eaf5fc;color:#146b96;font-size:13px;font-weight:600}
+  .cover img{width:340px;height:auto;display:block}
+  section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:36px 44px;margin-bottom:24px}
+  h2{font-size:18px;margin-bottom:20px;padding-left:14px;border-left:4px solid var(--blue);line-height:1.3}
+  h3{font-size:14px;color:var(--muted);font-weight:600;margin:20px 0 10px}
+  p{font-size:14px;color:#45494e}
+  .lead{font-size:17px;color:var(--ink);font-weight:600;margin-bottom:12px}
+  .keys{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  .key{padding:8px 18px;border:1px solid var(--line);border-radius:10px;background:#fafbfc;font-size:13px;font-weight:600}
+  .grid{display:grid;gap:20px}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .card{border:1px solid var(--line);border-radius:12px;padding:20px;background:#fcfcfd}
+  .card .label{font-size:12px;color:var(--muted);margin-bottom:12px;letter-spacing:.04em}
+  .card img{width:100%;display:block}
+  .card.center{display:flex;flex-direction:column;align-items:center}
+  .card.center img{width:auto;max-width:100%}
+  .dark-card{background:var(--dark);border-color:var(--dark)}
+  .dark-card .label{color:#9aa3b2}
+  .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .sw .chip{height:74px}
+  .sw .meta{padding:10px 12px}
+  .sw .name{font-size:13px;font-weight:600}
+  .sw .hex{font-size:12px;color:var(--muted);font-family:Consolas,monospace}
+  .sw .role{font-size:11px;color:var(--muted);margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;background:#fafbfc}
+  .rules{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .rule{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fcfcfd}
+  .rule .t{font-weight:600;font-size:13px;margin-bottom:6px}
+  .rule .d{font-size:12px;color:var(--muted)}
+  .mock-bar{background:#fff;border:1px solid var(--line);border-radius:12px;height:56px;display:flex;align-items:center;padding:0 18px;gap:12px}
+  .mock-bar img{width:32px;height:32px}
+  .mock-bar .brand{font-size:15px;font-weight:600}
+  .mock-bar .brand small{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .fav-row{display:flex;align-items:flex-end;gap:26px;margin-top:16px}
+  .fav{text-align:center;font-size:11px;color:var(--muted)}
+  .fav img{display:block;margin-bottom:6px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff}
+  .space{border:1px dashed var(--blue);border-radius:12px;padding:34px;display:flex;justify-content:center;background:#fcfdff}
+  .space img{width:280px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cover">
+    <div>
+      <h1>Nibora 云笺</h1>
+      <p>品牌视觉识别规范 · Brand Identity System</p>
+      <span class="cover-tag">在线 Markdown 写作台</span>
+    </div>
+    <img src="nibora-primary.svg" alt="Nibora 云笺 主标志" />
+  </div>
+
+  <section>
+    <h2>01 · 品牌内核</h2>
+    <p class="lead">一页云笺，落笔成篇。</p>
+    <p>Nibora 取意 nib（钢笔尖）与 -ora 的书写节奏，「云笺」承接云端同步与纸面排版的双重气质。品牌面向需要长时间专注写作的人，强调轻、净、可靠，不喧宾夺主。</p>
+    <div class="keys"><span class="key">专注写作</span><span class="key">纸感排版</span><span class="key">云端随行</span></div>
+  </section>
+
+  <section>
+    <h2>02 · 图形概念</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="label">三色渐细弧环</div>
+        <p>延续「云墨小站」的蓝、橙、绿弧环语言，代表内容在云端与多端之间流转。不对称的三段笔触保留手写感，避免机械几何的冷硬。</p>
+      </div>
+      <div class="card">
+        <div class="label">折角文稿</div>
+        <p>深色圆角纸页与右上折角，直指 Markdown 文档本体。三条留白横线既是正文行，也呼应编辑器工具条的秩序感。</p>
+      </div>
+      <div class="card">
+        <div class="label">交织飘带</div>
+        <p>蓝色双色交织的 ∞ 形行笔轨迹，把「落笔」与「流动」合在一起，承接文稿下缘，让静态纸页产生书写的动势。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>03 · 标志组合</h2>
+    <div class="grid grid-2">
+      <div class="card center"><div class="label">主标志 · 亮色</div><img src="nibora-primary.svg" style="max-width:420px" alt="主标志亮色" /></div>
+      <div class="card center dark-card"><div class="label">主标志 · 暗色</div><img src="nibora-primary-dark.svg" style="max-width:420px" alt="主标志暗色" /></div>
+      <div class="card center"><div class="label">竖版组合 · 适合封面与展板</div><img src="nibora-stacked.svg" style="max-width:260px" alt="竖版标志" /></div>
+      <div class="card center"><div class="label">单色版 · 印章与单色印刷</div><img src="nibora-primary-mono.svg" style="max-width:420px" alt="单色标志" /></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>04 · 色彩体系</h2>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#323333"></div><div class="meta"><div class="name">墨黑</div><div class="hex">#323333</div><div class="role">主文字与图形</div></div></div>
+      <div class="sw"><div class="chip" style="background:#28AAE2"></div><div class="meta"><div class="name">云蓝</div><div class="hex">#28AAE2</div><div class="role">飘带与强调</div></div></div>
+      <div class="sw"><div class="chip" style="background:#F7B116"></div><div class="meta"><div class="name">笺橙</div><div class="hex">#F7B116</div><div class="role">弧环点缀</div></div></div>
+      <div class="sw"><div class="chip" style="background:#BED63B"></div><div class="meta"><div class="name">苔绿</div><div class="hex">#BED63B</div><div class="role">弧环主笔</div></div></div>
+      <div class="sw"><div class="chip" style="background:#F8F8F8;border-bottom:1px solid #e5e8ee"></div><div class="meta"><div class="name">纸白</div><div class="hex">#F8F8F8</div><div class="role">画布底色</div></div></div>
+    </div>
+    <h3>暗色主题适配</h3>
+    <p>深底使用 <code>#E8EAEE</code> 替代墨黑，文稿内横线改为 <code>#1C1F24</code>，折角改为 <code>#9AA3B2</code>；三色弧环与飘带色值保持不变。</p>
+  </section>
+
+  <section>
+    <h2>05 · 字体与排版</h2>
+    <table>
+      <tr><th>用途</th><th>字体</th><th>处理</th><th>说明</th></tr>
+      <tr><td>中文主标「云笺」</td><td>微软雅黑 Bold</td><td>已转曲</td><td>笔画厚实，24px 以上依旧清晰，适合界面与印刷</td></tr>
+      <tr><td>英文「NIBORA」</td><td>Calibri Light + 宽字距</td><td>已转曲</td><td>细线条平衡中文重量，形成上重下轻的稳定感</td></tr>
+      <tr><td>中文书卷变体</td><td>华文行楷</td><td>已转曲</td><td>仅用于展板、题字等编辑性场景，见模板版</td></tr>
+      <tr><td>产品界面正文</td><td>沿用原项目字体</td><td>不改动</td><td>Times New Roman / Noto Serif SC，与文档预览一致</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>06 · 使用规范</h2>
+    <div class="rules">
+      <div class="rule"><div class="t">安全留白</div><div class="d">四周留白不小于图形标直径的 1/4，禁止文字或边框侵入。</div></div>
+      <div class="rule"><div class="t">最小尺寸</div><div class="d">图形标不小于 24px，横版组合不小于 120px 宽。</div></div>
+      <div class="rule"><div class="t">禁止变形</div><div class="d">不得拉伸、旋转、倾斜或改变三段弧环比例。</div></div>
+      <div class="rule"><div class="t">禁止特效</div><div class="d">不加投影、发光、描边，不替换三色色相。</div></div>
+    </div>
+    <h3>留白示意</h3>
+    <div class="space"><img src="nibora-mark.svg" alt="安全留白示意" /></div>
+  </section>
+
+  <section>
+    <h2>07 · 应用场景</h2>
+    <h3>顶栏应用（32px 图形标 + 品牌文字）</h3>
+    <div class="mock-bar">
+      <img src="nibora-mark.svg" alt="顶栏图标" />
+      <span class="brand">Nibora <small>云笺</small></span>
+    </div>
+    <h3>Favicon 与 PWA 图标</h3>
+    <div class="fav-row">
+      <div class="fav"><img src="nibora-mark.svg" width="32" height="32" alt="32" />32px</div>
+      <div class="fav"><img src="nibora-mark.svg" width="64" height="64" alt="64" />64px</div>
+      <div class="fav"><img src="nibora-mark-512.svg" width="96" height="96" alt="PWA" />192 / 512px</div>
+    </div>
+  </section>
+
+  <footer>Nibora 云笺 · 所有字形已转为路径，SVG 不依赖本机字体</footer>
+</div>
+</body>
+</html>

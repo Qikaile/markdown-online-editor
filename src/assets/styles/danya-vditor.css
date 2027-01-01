@@ -1,0 +1,2430 @@
+/* danya · Vditor 预览正文适配层
+   严格限定于预览正文与导出页：顶栏、工具栏、边框、滚动条、源码编辑区及
+   编辑器自带代码高亮均保持项目原有样式。参数见 danya/variables.css。 */
+
+@import "danya/variables.css";
+@import "danya/fonts.css";
+@import "danya/iconfont.css";
+@import "danya/katex-fonts.css";
+
+/* 项目根字号为 14px，按 Typora 16px 根字号还原 danya 的 4px 引用左条 */
+:root {
+  --quote-bar-width: 4px;
+  --quote-bg: rgba(46, 139, 116, .065);
+}
+
+/* 源码编辑区 Markdown 标记符加深，保证与白底对比度 >= 4.5:1 */
+#vditor .vditor-sv .vditor-sv__marker {
+  color: #6b7280;
+}
+
+/* 全站基础字体（系统字体，不引入外部字体文件），含顶栏、工具栏、菜单与左侧源码编辑区；
+   下面的渲染正文规则单独保留 danya 字体栈，不受此处影响 */
+body,
+.vditor,
+.header-wrapper,
+.header-wrapper *,
+#vditor .vditor-toolbar,
+#vditor .vditor-toolbar *,
+#vditor .vditor-sv,
+#vditor .vditor-sv * {
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+}
+
+/* 渲染正文单独还原 Typora danya 原版字体栈：正文中文宋体、标题中文黑体、西文 Times，
+   顶栏、工具栏与左侧源码区继续沿用项目字体，不受此处影响 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset,
+#khaleesi.vditor-reset {
+  --font-latin: "Danya Times", "Times New Roman";
+  --font-text: var(--font-latin), "SimSun", "宋体", "NSimSun", "新宋体", "STSong", "华文宋体", "Songti SC", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  --font-heading: var(--font-latin), "SimHei", "黑体", "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+}
+
+/* ---------- 1. 预览正文版心 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset {
+  max-width: var(--page-width) !important;
+  margin: 0 auto;
+  /* danya 以 16px 根字号定义 4.5rem / 3rem，此处用 em 按正文 16px 等比例还原 */
+  padding: 4.5em 3em;
+  line-height: var(--line-height);
+  color: var(--color-text);
+  font-family: var(--font-text);
+  font-size: var(--size-base) !important;
+  text-align: left;
+}
+/* 所见即所得与即时渲染沿用 danya 排版，但版心与内边距保持 Vditor 编辑区原样 */
+.vditor-wysiwyg > .vditor-reset,
+.vditor-ir > .vditor-reset {
+  max-width: none !important;
+  margin: 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset * {
+  font-family: inherit;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset :not(pre) > code,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset kbd,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .hljs {
+  font-family: var(--font-code);
+}
+/* 覆盖 Vditor content-theme/light.css 的 .vditor-reset code:not(.hljs):not(.highlight-chroma) */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset code:not(.hljs):not(.highlight-chroma) {
+  font-family: var(--font-code);
+  font-size: .88em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-color);
+  padding: .12em .4em;
+  border-radius: var(--inline-code-radius);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset p {
+  margin: var(--p-margin) 0;
+  text-align: justify;
+  line-height: var(--line-height);
+}
+/* 正文段落默认首行缩进 2 字符；仅作用于顶层正文段落，不影响列表、引用、提示栏、表格内段落 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p,
+#khaleesi.vditor-reset > p {
+  text-indent: 2em;
+}
+/* 独立图片、公式、图表与代码段落不缩进 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(img),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> svg),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> iframe),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> .vditor-math),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> .katex-display),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> .vditor-chart),
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > p:has(> span[data-type="img"]),
+#khaleesi.vditor-reset > p:has(img) {
+  text-indent: 0;
+}
+/* 预览默认桌面版，隐藏设备样式切换栏 */
+#vditor .vditor-preview .vditor-preview__action {
+  display: none;
+}
+/* ---------- 2. 标题 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h1,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h2,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h3,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h4,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h5,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h6 {
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-letter-spacing);
+  line-height: 1.4;
+  text-align: left;
+}
+/* Typora danya 中 h2-h6 无装饰线，去掉 Vditor 自带的 h2 浅灰下划线 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h2,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h3,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h4,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h5,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h6 {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h1:first-child,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h2:first-child,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h3:first-child,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h4:first-child,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h5:first-child,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset > h6:first-child {
+  margin-top: .5em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h1 {
+  font-size: var(--h1-size);
+  margin: var(--h1-margin);
+  text-align: center;
+  padding-bottom: .3em;
+  border-bottom: .0625rem solid var(--h1-line-color);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h2 { font-size: var(--h2-size); margin: var(--h2-margin); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h3 { font-size: var(--h3-size); margin: var(--h3-margin); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h4 { font-size: var(--h4-size); margin: var(--h4-margin); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h5 { font-size: var(--h5-size); margin: var(--h5-margin); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h6 { font-size: var(--h6-size); margin: var(--h6-margin); }
+
+/* ---------- 3. 行内元素 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset a {
+  color: var(--link-color);
+  text-decoration: none;
+  border-bottom: none;
+  transition: color .2s;
+  word-break: break-word;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset a:hover {
+  color: var(--link-hover);
+  border-bottom: none;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset strong {
+  font-weight: 600;
+  color: var(--strong-color);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset del,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset s,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset strike {
+  color: var(--color-text-secondary);
+}
+/* 高亮与按键，按 Typora danya.user.css 的 ==高亮== 与 kbd 效果 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset mark {
+  background: #fbe598;
+  color: #000000;
+  font-size: inherit;
+  font-weight: 400;
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset kbd,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .ir-kbd-tag {
+  font-family: Consolas, monospace;
+  font-size: inherit;
+  font-weight: 400;
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 2px;
+  padding: 2px 4px;
+}
+
+/* ---------- 3b. Typora danya 行内彩色标签与强调 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font {
+  display: inline;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #ffffff;
+  background-color: #2e7d52;
+  border: none;
+  border-radius: 2px;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font[title="red"] { background-color: #c0392b; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font[title="yellow"] { background-color: #9a6b00; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font[title="green"] { background-color: #3f7a20; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font[title="blue"] { background-color: #0272b8; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset font[title="gray"] { background-color: #4c4c4c; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="solid"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="dashed"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="dotted"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="wavy"] {
+  text-decoration-line: underline;
+  text-decoration-color: #fe5f58;
+  text-underline-offset: 2px;
+  text-decoration-skip-ink: none;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="solid"] { text-decoration-style: solid; text-decoration-thickness: 2px; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="dashed"] { text-decoration-style: dashed; text-decoration-thickness: 2px; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="dotted"] { text-decoration-style: dotted; text-decoration-thickness: 3px; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="wavy"] { text-decoration-style: wavy; text-decoration-thickness: 2px; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="delete"] {
+  text-decoration-line: line-through;
+  text-decoration-color: #fe5f58;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="shadow"] { text-shadow: 1px 1px 2px #ffcc00; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="hollow"] {
+  color: #ffffff;
+  text-shadow: 1px 1px black, -1px -1px black, 1px -1px black, -1px 1px black;
+}
+@keyframes danya-blink-smooth { 50% { visibility: hidden; } }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset span[alt="blink"] {
+  animation: .5s danya-blink-smooth infinite alternate linear;
+}
+/* 折叠标签（details/summary）沿用 danya.user.css 的浅青标题栏 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset details {
+  margin: 20px 0;
+  padding: 16px 8px;
+  background: #ffffff;
+  border: 1px solid #d0edf1;
+  border-radius: 2px;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset details > summary {
+  display: list-item;
+  margin: -16px -8px;
+  padding: 16px 8px;
+  color: rgba(0, 0, 0, .75);
+  background: #d0edf1;
+  border-radius: 2px;
+  cursor: pointer;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset details[open] > summary { margin-bottom: 8px; border-radius: 2px 2px 0 0; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset ul li,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset ol li {
+  margin: var(--li-margin) 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset ul li::marker,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset ol li::marker {
+  color: var(--list-marker-color);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset ol li::marker {
+  font-weight: 600;
+}
+/* 任务列表复选框：Typora danya 的青绿方块配白色对勾。
+   预览区 checkbox 带 disabled，浏览器原生 accent-color 会退化为灰色，
+   因此用 appearance:none 自绘，保证与 Typora 编辑态一致 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  font-size: inherit;
+  width: 1em;
+  height: 1em;
+  margin-right: .45em;
+  vertical-align: -.12em;
+  border: 1px solid #b9cbc3;
+  border-radius: .1875rem;
+  background: #ffffff;
+  cursor: pointer;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset input[type="checkbox"]:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: .28em;
+  top: .12em;
+  width: .22em;
+  height: .44em;
+  border: solid #ffffff;
+  border-width: 0 .12em .12em 0;
+  transform: rotate(45deg);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset sup.md-footnote {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  border-radius: .1875rem;
+  padding: 0 .3em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .footnotes {
+  font-size: .9em;
+  color: var(--color-text-secondary);
+  border-top: .0625rem solid var(--color-border);
+  margin-top: 2.5em;
+  padding-top: 1em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset hr,
+#khaleesi.vditor-reset hr {
+  border: none;
+  height: 1px;
+  width: 96%;
+  margin: 2.2em auto;
+  background: var(--hr-color);
+}
+
+/* ---------- 4. 引用与提示栏 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote {
+  margin: 1.1em 0;
+  padding: .75em 1.1em;
+  background: var(--quote-bg);
+  border-left: var(--quote-bar-width) solid var(--quote-border);
+  border-radius: 0 .5rem .5rem 0;
+  color: var(--quote-text);
+}
+/* 屏蔽 Vditor content-theme/light.css 注入的灰色竖线 ::before，只保留 danya 青绿左条 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote::before {
+  display: none;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote p {
+  margin: .35em 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote blockquote {
+  margin: .5em 0;
+}
+/* 彩色提示栏（> [!NOTE] 等），由 danyaTransform 生成类名与标题 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert {
+  border-left: 4px solid var(--alert-bar, var(--alert-note));
+  background: var(--alert-bg, var(--alert-note-bg));
+  border-radius: 0 .25rem .25rem 0;
+  color: var(--color-text);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert > .md-alert-text {
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0;
+  margin: 0 0 .35em;
+  color: var(--alert-bar, var(--alert-note));
+}
+/* 浅底上的 Warning / Caution / Attention 标题加深，确保文字对比度达标 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning > .md-alert-text { color: #8a5a10; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-caution > .md-alert-text,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-danger > .md-alert-text,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-attention > .md-alert-text { color: #a92a30; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert:has(> .md-alert-text) {
+  position: relative;
+  padding-left: 3.6rem;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert:has(> .md-alert-text)::before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 1.1rem;
+  top: .9375em;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  font-family: var(--font-text);
+  font-size: .9em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background: var(--alert-bar, var(--alert-note));
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-note { --alert-bar: #2563c4; --alert-bg: #edf3fd; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-important { --alert-bar: #7c4dcf; --alert-bg: #f3effc; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning { --alert-bar: #dd984d; --alert-bg: #fcfacd; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-caution,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-danger { --alert-bar: #cf3f45; --alert-bg: #fcedee; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-tip { --alert-bar: #4fa743; --alert-bg: #eef7f0; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-custom { --alert-bar: #e08a2e; --alert-bg: #fff4e6; }
+/* 自定义无图标提示栏 [!plain] / [!plain|#颜色]：青绿 3px 左条、浅灰底、无图标、正文首行缩进 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-plain {
+  --alert-bar: #2e8b74;
+  --alert-bg: #f8f8f8;
+  border-left-width: 3px;
+  padding: .75rem 1.1rem;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-plain::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-plain:has(> .md-alert-text)::before { display: none; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-plain > p { text-indent: 0; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-note::before { content: "i"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning::before { content: "!"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-caution::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-danger::before { content: "!"; }
+/* 风险提示：与 Typora danya 一致的橙色小三角图标（iconfont \e600） */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning {
+  position: relative;
+  padding-left: 3.4rem;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-warning:has(> .md-alert-text)::before {
+  display: block;
+  top: .96rem;
+  left: .95rem;
+  transform: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: "iconfont" !important;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  color: #f0ad4e;
+  content: "\e600";
+  -webkit-font-smoothing: antialiased;
+}
+/* 实用建议：绿色灯泡图标（Tip，对齐 Typora/参考图） */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-tip::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-tip:has(> .md-alert-text)::before {
+  content: "";
+  top: .96rem;
+  transform: none;
+  width: 1.1rem;
+  height: 1.4rem;
+  border-radius: 0;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAyMCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTggMWE1LjYgNS42IDAgMCAwLTMuNCAxMC4wNWMuNDUuMzQuNzIuODguNzggMS40NWg1LjI0Yy4wNi0uNTcuMzMtMS4xMS43OC0xLjQ1QTUuNiA1LjYgMCAwIDAgOCAxWiIvPgogIDxwYXRoIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBkPSJNNS40NSA1LjJjLjM1LTEuMjUgMS4zNS0yLjA1IDIuNTUtMi4yIi8+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTYuMSAxNC4yaDMuOGEuNy43IDAgMCAxIC43Ljd2MS40YS43LjcgMCAwIDEtLjcuN0g2LjFhLjcuNyAwIDAgMS0uNy0uN3YtMS40YS43LjcgMCAwIDEgLjctLjdaIi8+Cjwvc3ZnPgo=") center / contain no-repeat;
+  font-size: 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-custom::before { content: "\2605"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-important:has(> .md-alert-text) { padding-left: 1.1em; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-alert-important:has(> .md-alert-text)::before { display: none; }
+
+/* 兼容 Typora 原始 HTML 提示块 <blockquote alt="..."> */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt] {
+  --alert-bar: #2e8b74;
+  --alert-bg: #f7f7f7;
+  position: relative;
+  margin: 1.1em 0;
+  padding: .75em 1.1em .75em 3.6rem;
+  background: var(--alert-bg);
+  border-left: 4px solid var(--alert-bar);
+  border-radius: 0 .25rem .25rem 0;
+  color: var(--color-text);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="info"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="note"] { --alert-bar: #5fa7e4; --alert-bg: #e4edf6; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warn"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warning"] { --alert-bar: #dd984d; --alert-bg: #fcfacd; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="danger"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="caution"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="attention"] { --alert-bar: #db524f; --alert-bg: #fdeaea; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="success"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="tip"] { --alert-bar: #4fa743; --alert-bg: #eef7f0; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="important"] { --alert-bar: #a68bff; --alert-bg: #f3f0ff; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt]::before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 1.1rem;
+  top: .9375em;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  font-family: var(--font-text);
+  font-size: .9em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background: var(--alert-bar);
+  content: "i";
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warn"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warning"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="danger"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="caution"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="attention"]::before { content: "!"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warn"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="warning"]::before {
+  display: block;
+  top: .96rem;
+  left: .95rem;
+  transform: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: "iconfont" !important;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  color: #f0ad4e;
+  content: "\e600";
+  -webkit-font-smoothing: antialiased;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="success"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="tip"]::before {
+  content: "";
+  top: .96rem;
+  transform: none;
+  width: 1.1rem;
+  height: 1.4rem;
+  border-radius: 0;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAyMCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTggMWE1LjYgNS42IDAgMCAwLTMuNCAxMC4wNWMuNDUuMzQuNzIuODguNzggMS40NWg1LjI0Yy4wNi0uNTcuMzMtMS4xMS43OC0xLjQ1QTUuNiA1LjYgMCAwIDAgOCAxWiIvPgogIDxwYXRoIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBkPSJNNS40NSA1LjJjLjM1LTEuMjUgMS4zNS0yLjA1IDIuNTUtMi4yIi8+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTYuMSAxNC4yaDMuOGEuNy43IDAgMCAxIC43Ljd2MS40YS43LjcgMCAwIDEtLjcuN0g2LjFhLjcuNyAwIDAgMS0uNy0uN3YtMS40YS43LjcgMCAwIDEgLjctLjdaIi8+Cjwvc3ZnPgo=") center / contain no-repeat;
+  font-size: 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="plain"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="clean"],
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="noicon"] { padding-left: 1.1em; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="plain"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="clean"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="noicon"]::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="important"]::before { display: none; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt] > .callout-title {
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0;
+  margin: 0 0 .35em;
+  color: var(--alert-bar);
+}
+/* Typora danya 的 !> 强调内容：红色左条 + 左侧居中圆感叹号 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="emphasis"] {
+  --alert-bar: #fe5f58;
+  --alert-bg: #f7f7f7;
+  padding: .75rem 1.1rem .75rem 1.8rem;
+  border-left: 5px solid #fe5f58;
+  border-radius: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote[alt="emphasis"]::before {
+  display: block;
+  left: -14.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fe5f58;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  content: "!";
+}
+
+/* ---------- 5. 行内代码与预览代码块 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset :not(pre) > code,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset tt {
+  font-size: .88em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-color);
+  padding: .12em .4em;
+  border-radius: var(--inline-code-radius);
+}
+
+/* 命中预览正文、即时渲染与所见即所得的代码块 pre；源码编辑区 pre.vditor-sv.vditor-reset 不受影响 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre {
+  position: relative;
+  font-family: var(--font-code);
+  font-size: var(--fence-font-size);
+  line-height: var(--fence-line-height);
+  color: var(--fence-text);
+  background: var(--fence-bg);
+  border: .0625rem solid var(--fence-border);
+  border-bottom: .1875rem solid var(--fence-edge);
+  border-left: .1875rem solid var(--fence-edge);
+  border-radius: var(--fence-radius);
+  box-shadow: var(--fence-shadow);
+  padding: 2.4em 1.2em 1em;
+  margin: 1.2em 0;
+  overflow-x: auto;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre::before {
+  content: "";
+  position: absolute;
+  top: .95em;
+  left: 1.2em;
+  width: .62em;
+  height: .62em;
+  border-radius: 50%;
+  background: var(--fence-dot-1);
+  box-shadow: 1.05em 0 0 var(--fence-dot-2), 2.1em 0 0 var(--fence-dot-3);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre::after {
+  content: "text";
+  position: absolute;
+  top: .72em;
+  left: 4.6em;
+  font-family: var(--font-code);
+  font-size: .78em;
+  letter-spacing: .04em;
+  color: var(--fence-lang-color);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-js)::after,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-javascript)::after { content: "js"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-json)::after { content: "json"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-css)::after { content: "css"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-html)::after { content: "html"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-bash)::after,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-shell)::after { content: "bash"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-python)::after { content: "python"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-java)::after { content: "java"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-c)::after,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-cpp)::after { content: "c++"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-sql)::after { content: "sql"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-mermaid)::after { content: "mermaid"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-echarts)::after { content: "echarts"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-markdown)::after { content: "markdown"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(code.language-yaml)::after { content: "yaml"; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre > code {
+  background: transparent;
+  color: var(--fence-text);
+  padding: 0;
+  border: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .vditor-copy {
+  position: absolute;
+  top: .45em;
+  right: .55em;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity .15s;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:hover .vditor-copy { opacity: 1; }
+/* 保持离屏但可被 select()，display:none 会导致复制按钮写入空剪贴板 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .vditor-copy textarea {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  width: 1px;
+  height: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .vditor-copy span {
+  display: inline-block;
+  padding: .08em .35em;
+  border: .0625rem solid var(--fence-tip-border);
+  border-radius: .25rem;
+  background: var(--fence-tip-bg);
+  color: var(--fence-tip-text);
+  cursor: pointer;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre.vditor-reset--error {
+  color: var(--alert-caution);
+  background: var(--alert-caution-bg);
+  border-color: var(--alert-caution);
+}
+
+/* 预览代码块高亮配色，映射到 danya --cm-*，不影响源码编辑区 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-comment,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-quote { color: var(--cm-comment); font-style: italic; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-keyword,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-selector-tag,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-literal,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-section,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-doctag,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-type { color: var(--cm-keyword); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-string,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-regexp,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-addition { color: var(--cm-string); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-number,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-symbol,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-bullet,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-link { color: var(--cm-number); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-title,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-built_in,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-builtin-name { color: var(--cm-func); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-variable,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-template-variable,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-params { color: var(--cm-variable); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-attr,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-property,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-attribute { color: var(--cm-attribute); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-tag,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-name { color: var(--cm-tag); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-operator,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-punctuation { color: var(--cm-operator); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-meta,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-selector-class,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-selector-id { color: var(--cm-meta); }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-emphasis { font-style: italic; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre .hljs-strong { font-weight: 600; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre::selection,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre *::selection {
+  background: var(--cm-selection-bg) !important;
+}
+
+/* ---------- 5b. 图表块与代码块区分 ----------
+   流程图、序列图、甘特图、mermaid、pie、echarts 保留 Vditor 原来的渲染样式与浅色网格底纹；
+   普通代码块应用 Typora danya.user.css 中的 Johntor Dark Blue 黑底样式。 */
+
+/* 图表块：还原 Vditor 默认 pre>code 外观，不套三圆点、语言标签与代码卡面 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+)) {
+  margin: 1em 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  overflow: visible;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))::before,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))::after {
+  display: none;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+)) > code {
+  display: block;
+  margin: 0;
+  padding: .5em;
+  border-radius: 5px;
+  font-family: mononoki, Consolas, "Liberation Mono", Menlo, "Courier New", monospace,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol",
+    "Android Emoji", EmojiSymbols;
+  font-size: 85%;
+  line-height: inherit;
+  color: inherit;
+  background-color: transparent;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8AgMAAABHkjHhAAAACVBMVEWAgIBaWlo+Pj7rTFvWAAAAA3RSTlMHCAw+VhR4AAAA+klEQVQoz4WSMW7EQAhFPxKWNh2FCx+HkaZI6RRb5DYbyVfIJXLKDCFoMbaTKSw/8ZnPAPjaH2xgZcUNUDADD7D9LtDBCLZ45fbkvo/30K8yeI64pPwl6znd/3n/Oe93P3ho9qeh72btTFzqkz0rsJle8Zr81OLEwZ1dv/713uWqvu2pl+k0fy7MWtj9r/tN5q/02z89qa/L4Dc2LvM93kezPfXlME/O86EbY/V9GB9ePX8G1/6W+/9h1dq/HGfTfzT3j/xNo7522Bfnqe5jO/fvhVthlfk434v3iO9zG/UOphyPeinPl1J8Gtaa7xPTa/Dk+RIs4deMvwGvcGsmsCvJ0AAAAABJRU5ErkJggg==");
+  background-size: 20px 20px;
+  word-break: normal;
+  word-wrap: normal;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* 普通代码块：Johntor Dark Blue（取自 danya.user.css） */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) {
+  --fence-text: #ffffff;
+  --fence-tip-bg: rgba(0, 99, 161, .35);
+  --fence-tip-text: #7CB7F1;
+  --fence-tip-border: #1C89CD;
+  --cm-comment: #8E8E8E;
+  --cm-keyword: #22A9FF;
+  --cm-string: #9BD22D;
+  --cm-number: #FF8787;
+  --cm-atom: #BD9AFF;
+  --cm-func: #22A9FF;
+  --cm-variable: #F0EB8E;
+  --cm-property: #7CB7F1;
+  --cm-operator: #D4D4D4;
+  --cm-meta: #F1B77C;
+  --cm-tag: #569CD6;
+  --cm-attribute: #7CB7F1;
+  --cm-error: #FF8787;
+  --cm-selection-bg: rgba(0, 125, 250, .35);
+  background: #000000;
+  border: 1px solid #0063A1;
+  box-shadow: none;
+  border-radius: .25rem;
+  padding: 2.2em 1em .75em;
+  margin: 1.2em 0;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+)))::before { display: none; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+)))::after {
+  top: .45em;
+  left: auto;
+  right: .8em;
+  font-size: .72em;
+  letter-spacing: .04em;
+  color: #7c93ad;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-keyword,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-tag { font-weight: 700; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-type,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-string-2 { color: #9BD22D; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-variable-3 { color: #F0EB8E; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-qualifier { color: #FFC826; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-built_in { color: #BD9AFF; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre:not(:has(> :is(
+  code.language-mermaid, code.language-echarts, code.language-flow,
+  code.language-flowchart, code.language-sequence, code.language-gantt,
+  code.language-pie, code.language-mindmap
+))) .hljs-link { color: #FF9600; }
+
+/* ---------- 6. 三线表 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset table {
+  border-collapse: collapse;
+  border-spacing: 0;
+  display: table !important;              /* 覆盖 Vditor 内容主题的 display:block，使表格按内容宽度居中 */
+  width: auto;
+  max-width: 100%;
+  margin: 1.4em auto !important;          /* 覆盖 Vditor 内容主题的左右 0 外边距 */
+  font-size: .95em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset th,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset td {
+  border: none;
+  padding: var(--table-padding);
+  text-align: center;
+}
+/* 清除 Vditor 基础样式给 tbody tr 添加的行间横线，仅保留三线表的三条横线 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset tbody tr,
+#khaleesi.vditor-reset tbody tr {
+  border: none;
+}
+/* 清除 Vditor 基础样式给表格行添加的底色（#fafbfc / #fff），三线表应无底色，避免暗色模式下出现白底行 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset table tr,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset table tbody tr:nth-child(2n),
+#khaleesi.vditor-reset table tr,
+#khaleesi.vditor-reset table tbody tr:nth-child(2n) {
+  background-color: transparent;
+  border-top-color: transparent;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset thead th {
+  border-top: var(--table-rule-wide) solid var(--table-rule);
+  border-bottom: var(--table-rule-thin) solid var(--table-rule);
+  color: var(--table-head-text);
+  font-weight: 600;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset tbody tr:last-child td {
+  border-bottom: var(--table-rule-wide) solid var(--table-rule);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset tbody tr:hover {
+  background: var(--table-hover);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset th code,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset td code {
+  background: transparent;
+  padding: 0 .2em;
+}
+
+/* ---------- 7. 公式、图片、目录 ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .katex {
+  font-size: var(--math-size);
+  font-family: var(--font-math);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .vditor-math:hover,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .katex-display:hover {
+  background: var(--math-hover-bg);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset img {
+  max-width: 100%;
+  border-radius: var(--img-radius);
+  box-shadow: var(--img-shadow);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset figcaption {
+  color: var(--color-text-secondary);
+  font-size: .88em;
+  text-align: center;
+  margin-top: .4em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .vditor-toc,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-toc {
+  margin: 1.5em 0;
+  font-size: .95em;
+  background: var(--toc-bg);
+  border: .0625rem solid var(--toc-border);
+  border-radius: var(--toc-radius);
+  padding: var(--toc-padding);
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .vditor-toc-item a,
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .md-toc-item a {
+  color: var(--link-color);
+  border-bottom: none;
+  text-decoration: none;
+}
+
+/* ---------- 8. 导出页兼容样式 ----------
+   独立导出 HTML 的容器是 <div id="export-vditor" class="vditor-preview"><div class="vditor-reset">，
+   与预览区结构相同，上方 :is(.vditor-preview, ...) > .vditor-reset 规则已直接生效；
+   此处只保留旧导出容器 #khaleesi.vditor-reset 的兼容规则。
+   不要再用 #export-vditor 前缀重写正文样式：ID 选择器优先级高于类选择器，会覆盖
+   h1:first-child 边距等细节，导致导出结果与预览不一致。 */
+#khaleesi.vditor-reset {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 4.5em 3em;
+  line-height: var(--line-height);
+  color: var(--color-text);
+  font-family: var(--font-text);
+  font-size: var(--size-base) !important;
+}
+#khaleesi.vditor-reset a {
+  color: var(--link-color);
+  border-bottom: none;
+  text-decoration: none;
+}
+#khaleesi.vditor-reset h1 {
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  font-size: var(--h1-size);
+  margin: var(--h1-margin);
+  text-align: center;
+  padding-bottom: .3em;
+  border-bottom: .0625rem solid var(--h1-line-color);
+}
+#khaleesi.vditor-reset h2, #khaleesi.vditor-reset h3, #khaleesi.vditor-reset h4,
+#khaleesi.vditor-reset h5, #khaleesi.vditor-reset h6 {
+  font-family: var(--font-heading);
+  color: var(--color-heading);
+  font-weight: var(--heading-weight);
+}
+#khaleesi.vditor-reset blockquote:not(.md-alert):not([alt]) {
+  background: var(--quote-bg);
+  border-left: var(--quote-bar-width) solid var(--quote-border);
+  border-radius: 0 .5rem .5rem 0;
+  color: var(--quote-text);
+}
+#khaleesi.vditor-reset blockquote:not(.md-alert):not([alt])::before {
+  display: none;
+}
+#khaleesi.vditor-reset ul li::marker {
+  color: var(--list-marker-color);
+}
+
+/* ---------- 9. 即时渲染（IR）样式同步 ----------
+   IR 模式下超链接默认带下划线、代码块预览另置于 [data-type="code-block"] 内，
+   此处补齐与分屏预览一致的 danya 视觉，且不改动可编辑的 Markdown 源码节点。 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .vditor-ir__link,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset a {
+  color: var(--link-color);
+  text-decoration: none;
+  border-bottom: none;
+  cursor: pointer;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .vditor-ir__node--expand .vditor-ir__marker--bracket,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .vditor-ir__node--expand .vditor-ir__marker--link {
+  text-decoration: none;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"] > .vditor-ir__marker--pre code {
+  color: var(--fence-text);
+}
+/* 折叠态源码标记 pre 保持 Vditor 原版裁剪，避免图表源码从窄条中露出 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset pre.vditor-ir__marker--pre {
+  overflow: hidden !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* 隐藏折叠态源码标记区的装饰伪元素，避免露出残留圆点；渲染预览仍保留语言标签 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset pre.vditor-ir__marker--pre::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset pre.vditor-ir__marker--pre::after {
+  display: none !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"] > pre.vditor-ir__preview code {
+  background: transparent;
+  color: var(--fence-text);
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-mermaid) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-echarts) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-flow) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-flowchart) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-sequence) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-gantt) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-pie) > pre.vditor-ir__preview code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="code-block"]:has(> pre.vditor-ir__preview code.language-mindmap) > pre.vditor-ir__preview code {
+  color: var(--color-text);
+}
+/* 公式块与 HTML 块的预览 pre 不套代码卡面、语言标签与行号；折叠态源码标记 pre 保留 Vditor 原版尺寸 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="math-block"] > pre.vditor-ir__preview,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="html-block"] > pre.vditor-ir__preview,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="math-block"] > pre.vditor-wysiwyg__preview,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="html-block"] > pre.vditor-wysiwyg__preview {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-family: var(--font-text) !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  padding: 0 !important;
+  margin: 1.2em 0 !important;
+  overflow: visible !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="math-block"] > pre.vditor-ir__preview::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="math-block"] > pre.vditor-ir__preview::after,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="html-block"] > pre.vditor-ir__preview::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="html-block"] > pre.vditor-ir__preview::after,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="math-block"] > pre.vditor-wysiwyg__preview::before,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="math-block"] > pre.vditor-wysiwyg__preview::after,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="html-block"] > pre.vditor-wysiwyg__preview::before,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="html-block"] > pre.vditor-wysiwyg__preview::after {
+  display: none !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="math-block"] > pre.vditor-ir__preview > code,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="html-block"] > pre.vditor-ir__preview,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="math-block"] > pre.vditor-wysiwyg__preview > code,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="html-block"] > pre.vditor-wysiwyg__preview {
+  background: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  border: none !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="math-block"] > pre.vditor-ir__preview .katex-display,
+#vditor .vditor-wysiwyg > .vditor-reset [data-type="math-block"] > pre.vditor-wysiwyg__preview .katex-display {
+  text-align: center;
+  margin: 1.2em auto;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset [data-type="html-block"] details summary {
+  cursor: pointer;
+}
+
+/* ---------- 9b. 即时渲染扩展语法视觉层（不写入 Markdown 源码） ---------- */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-html-marker,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-mark-marker {
+  display: none !important;
+}
+/* 提示前缀保留零宽占位而非 display:none，避免浏览器/Vditor 把光标放到标记之前导致输入破坏语法 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-prefix {
+  display: inline !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line {
+  position: relative;
+  display: block;
+  margin: 1.1em 0;
+  padding: .75rem 1.1rem;
+  border-left: 4px solid var(--alert-bar, #2563c4);
+  border-radius: 0 .25rem .25rem 0;
+  background: var(--alert-bg, #edf3fd);
+  color: var(--color-text);
+  text-indent: 0 !important;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert:not(.ir-alert-emphasis):not(.ir-alert-plain) {
+  padding-top: 2.35rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line::before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 1.1rem;
+  top: .9em;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  font-family: var(--font-text);
+  font-size: .9em;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background: var(--alert-bar);
+  content: attr(data-alert-icon);
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert::after,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line::after {
+  content: attr(data-alert-label);
+  position: absolute;
+  top: .75rem;
+  left: 3.6rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--alert-bar);
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert[data-alert-icon="tip"]::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line[data-alert-icon="tip"]::before {
+  content: "";
+  top: .96rem;
+  width: 1.1rem;
+  height: 1.4rem;
+  border-radius: 0;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAyMCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTggMWE1LjYgNS42IDAgMCAwLTMuNCAxMC4wNWMuNDUuMzQuNzIuODguNzggMS40NWg1LjI0Yy4wNi0uNTcuMzMtMS4xMS43OC0xLjQ1QTUuNiA1LjYgMCAwIDAgOCAxWiIvPgogIDxwYXRoIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIuOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBkPSJNNS40NSA1LjJjLjM1LTEuMjUgMS4zNS0yLjA1IDIuNTUtMi4yIi8+CiAgPHBhdGggZmlsbD0iIzRmYTc0MyIgZD0iTTYuMSAxNC4yaDMuOGEuNy43IDAgMCAxIC43Ljd2MS40YS43LjcgMCAwIDEtLjcuN0g2LjFhLjcuNyAwIDAgMS0uNy0uN3YtMS40YS43LjcgMCAwIDEgLjctLjdaIi8+Cjwvc3ZnPgo=") center / contain no-repeat;
+  font-size: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-warning::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-warning::before {
+  display: block;
+  top: .96rem;
+  left: .95rem;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: "iconfont" !important;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 400;
+  color: #f0ad4e;
+  content: "\e600";
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-warning > .md-alert-text,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-warning::after { color: #8a5a10; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-important::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-important::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-plain::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-plain::after,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.ir-alert-plain::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.ir-alert-plain::after,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-plain::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-plain::after,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-emphasis::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-emphasis::after {
+  display: none !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.ir-alert-emphasis,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-emphasis {
+  --alert-bar: #fe5f58;
+  --alert-bg: #f7f7f7;
+  padding: .75rem 1.1rem .75rem 1.8rem;
+  border-left: 5px solid #fe5f58;
+  border-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.ir-alert-emphasis::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-emphasis::before {
+  display: block !important;
+  left: -14.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fe5f58;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+  content: "!";
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.ir-alert-plain,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-plain,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-plain {
+  --alert-bar: #2e8b74;
+  --alert-bg: #f8f8f8;
+  border-left-width: 3px;
+  padding: .75rem 1.1rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line + .ir-alert-line { margin-top: -.6em; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line:not(:last-child) { margin-bottom: .5em; }
+/* 多行提示栏：首行与续行无缝拼成同一框，文字上下留白对称居中 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-group-start {
+  margin-bottom: 0;
+  padding-bottom: .35rem;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-continuation {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-group-end {
+  padding-bottom: .75rem;
+  border-bottom-left-radius: .25rem;
+  border-bottom-right-radius: .25rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-continuation::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-continuation::after {
+  display: none !important;
+}
+/* 提示栏续行：与前一行无缝拼成同一框，不重复图标与标题 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert-gap {
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+  font-size: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert-continuation {
+  margin: -1.1em 0 0;
+  padding-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert.ir-alert-continuation::before,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert.ir-alert-continuation::after {
+  display: none !important;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert-continuation.ir-alert-emphasis {
+  padding-left: 1.8rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p.ir-alert-continuation:not(.ir-alert-plain):not(.md-alert-plain):not(.ir-alert-emphasis) {
+  padding-left: 3.4rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-plain,
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-plain {
+  padding-top: .85rem;
+  padding-bottom: .85rem;
+  line-height: 1.6;
+}
+/* 自定义无图标提示栏上下留白对称，避免误用带图标提示栏的顶部留白 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert.md-alert-plain:not(.ir-alert-emphasis):not(.ir-alert-continuation),
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-plain:not(.ir-alert-emphasis):not(.ir-alert-continuation) {
+  padding-top: .85rem !important;
+  line-height: 1.6;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.md-alert-plain.ir-alert-continuation {
+  padding-top: 0 !important;
+}
+/* 多行提示栏无缝合并：裸换行文本节点不占高度，续行继承同一框并隐藏重复图标 */
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset p:has(> .ir-alert-line) {
+  font-size: 0;
+  line-height: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-group-start:not(.ir-alert-continuation) {
+  margin-top: 1.1em !important;
+  margin-bottom: 0 !important;
+  padding-bottom: .35rem !important;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-continuation {
+  margin: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-alert-line.ir-alert-group-end {
+  margin-bottom: 1.1em !important;
+  padding-bottom: .85rem !important;
+  border-bottom-left-radius: .25rem;
+  border-bottom-right-radius: .25rem;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-u-tag {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-strike-tag {
+  text-decoration: line-through;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-font-tag {
+  padding: .1em .35em;
+  border-radius: .25rem;
+  background: var(--tag-bg, #e9f2ef);
+  color: var(--tag-color, #2e6b5e);
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="solid"] {
+  text-decoration: underline;
+  text-decoration-color: #fe5f58;
+  text-underline-offset: 2px;
+}
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="dotted"] { text-decoration: underline dotted #fe5f58 2px; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="wavy"] { text-decoration: underline wavy #fe5f58 2px; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="delete"] { text-decoration: line-through #fe5f58 solid; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="shadow"] { text-shadow: 1px 1px 2px #ffcc00; }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="hollow"] { color: transparent; -webkit-text-stroke: 1px var(--color-text); }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-span-alt[data-alt="blink"] { animation: ir-blink 1s steps(2, start) infinite; }
+@keyframes ir-blink { to { visibility: hidden; } }
+#vditor :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset .ir-mark {
+  background: #fff3a3;
+  padding: 0 .12em;
+  border-radius: 2px;
+}
+/* ---------- 10. 代码块行号（Typora danya 风格） ---------- */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre[data-line-numbers="1"] > code,
+#khaleesi.vditor-reset pre[data-line-numbers="1"] > code {
+  display: block;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .vditor-code-line,
+#khaleesi.vditor-reset .vditor-code-line {
+  display: block;
+  min-height: 1.5em;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .vditor-code-line::before,
+#khaleesi.vditor-reset .vditor-code-line::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 1em;
+  text-align: right;
+  color: #7c8b99;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+@media (max-width: 1200px) {
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset,
+  #khaleesi.vditor-reset {
+    padding: 4.5em 2.5em;
+  }
+}
+
+@media print {
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset,
+  #khaleesi.vditor-reset {
+    max-width: 100%;
+    padding: 0;
+  }
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h1,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h2,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h3,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset h4 {
+    page-break-after: avoid;
+  }
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset pre,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset blockquote,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset table,
+  :is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset .katex-display {
+    page-break-inside: avoid;
+  }
+}
+
+/* ---------- 10. 语雀风格工具栏（白底、细线浅灰图标、均匀间距） ---------- */
+#vditor {
+  --toolbar-background-color: #f5f6f3;
+  --toolbar-icon-color: #6f7b8f;
+  --toolbar-icon-hover-color: #2468d6;
+  --toolbar-height: 44px;
+  --toolbar-divider-margin-top: 12px;
+}
+#vditor .vditor-toolbar {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 6px;
+  overflow: visible;
+  background-color: #f5f6f3;
+  border-bottom: 1px solid #eceef2;
+}
+@media (max-width: 1320px) {
+  #vditor .vditor-toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #vditor .vditor-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+#vditor .vditor-toolbar__item {
+  padding: 0;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped {
+  width: 26px;
+  padding: 8px 4px;
+  border-radius: 4px;
+  transition: color .15s ease, background-color .15s ease;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped:hover {
+  background-color: #f4f6f9;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped.is-active {
+  color: #2468d6;
+  background-color: #eef4ff;
+}
+#vditor .vditor-toolbar__item svg.yuque-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 16px;
+  height: 16px;
+}
+#vditor .vditor-toolbar__item .yuque-quote-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1f2329;
+}
+#vditor .vditor-toolbar__item .yuque-letter,
+#vditor .vditor-toolbar__item .yuque-toolbar-text {
+  display: inline-block;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+  line-height: 1;
+  color: currentColor;
+}
+#vditor .vditor-toolbar__item .yuque-letter {
+  font-size: 15px;
+}
+#vditor .vditor-toolbar__item .yuque-toolbar-text {
+  font-size: 14px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: #4f5b6e;
+}
+#vditor .vditor-toolbar__item button[data-type="headings"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  min-width: 48px;
+  padding: 8px 3px;
+}
+#vditor .vditor-toolbar__item svg.yuque-caret {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+/* 带下拉箭头的按钮横向排列，避免箭头换到图标下方 */
+#vditor .vditor-toolbar__item .vditor-tooltipped:has(> svg.yuque-caret) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: auto;
+  min-width: 29px;
+  padding: 8px 2px;
+}
+#vditor .vditor-toolbar__divider {
+  border-left-color: #e8ebf0;
+  margin: 12px 2px;
+}
+
+/* ---------- 11. 语雀扩展下拉：文字样式颜色、背景色、对齐、清除格式、高亮 ---------- */
+#vditor .vditor-toolbar__item button[data-type="inline-format"],
+#vditor .vditor-toolbar__item button[data-type="style-color"],
+#vditor .vditor-toolbar__item button[data-type="highlight-bg"],
+#vditor .vditor-toolbar__item button[data-type="align"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: auto;
+  min-width: 34px;
+  padding: 8px 2px;
+}
+#vditor .vditor-toolbar__item .yuque-a {
+  position: relative;
+  display: inline-block;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+  font-size: 18px;
+  line-height: 1.1;
+}
+#vditor .vditor-toolbar__item .yuque-a::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -3px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #e11d48;
+}
+#vditor .vditor-toolbar__item .yuque-hl-icon {
+  position: relative;
+  display: inline-flex;
+}
+#vditor .vditor-toolbar__item .yuque-hl-bar {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: -2px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #f0c419;
+}
+#vditor .vditor-toolbar__item svg.yuque-code-marks {
+  color: #4a7cf6;
+  stroke: #4a7cf6;
+  width: 18px;
+  height: 18px;
+}
+/* 语雀风格深色圆角文字提示：所有工具栏按钮统一在下方居中显示纯中文名称 */
+#vditor .vditor-toolbar__item .vditor-tooltipped::after {
+  content: attr(data-yuque-tip);
+  top: calc(100% + 9px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  margin: 0;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  background: #2f3542;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .18);
+  z-index: 1;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped::before {
+  top: calc(100% + 4px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  margin: 0 0 0 -5px;
+  border: 5px solid transparent;
+  border-bottom-color: #2f3542;
+  border-top-width: 0;
+  z-index: 2;
+}
+/* 下拉面板展开时隐藏当前按钮提示，避免遮挡菜单文字 */
+#vditor .vditor-toolbar__item .vditor-tooltipped.yuque-menu-open::before,
+#vditor .vditor-toolbar__item .vditor-tooltipped.yuque-menu-open::after {
+  display: none !important;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped.yuque-ext-btn.yuque-menu-open {
+  color: #2468d6;
+  background-color: #eef4ff;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped.yuque-ext-btn.yuque-menu-open svg.yuque-caret {
+  stroke: #2468d6;
+}
+/* 格式刷启用态与操作提示 */
+#vditor.vditor-brush-active .vditor-sv,
+#vditor.vditor-brush-active :is(.vditor-ir, .vditor-wysiwyg) > .vditor-reset {
+  cursor: copy;
+}
+#vditor .vditor-toolbar__item .vditor-tooltipped.yuque-ext-btn.is-active {
+  color: #2468d6;
+  background-color: #eef4ff;
+}
+#vditor .vditor-toolbar .yuque-brush-hint {
+  position: absolute;
+  right: 12px;
+  top: calc(100% + 6px);
+  z-index: 410;
+  padding: 6px 12px;
+  border: 1px solid #d5e6da;
+  border-radius: 4px;
+  background: #f2faf5;
+  color: #2f6b4f;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, .08);
+  pointer-events: none;
+}
+#vditor .yuque-dropdown::before {
+  left: var(--yuque-arrow-left, 12px);
+}
+#vditor .yuque-dropdown {
+  display: block;
+  position: absolute;
+  z-index: 400;
+  min-width: 172px;
+  padding: 5px 0;
+  background: #ffffff;
+  border: 1px solid #e5e8ee;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .12);
+}
+#vditor .yuque-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: #2c3545;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__item:hover {
+  background: #f4f6f9;
+}
+#vditor .yuque-dropdown__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+  font-size: 17px;
+  color: #2c3545;
+}
+#vditor .yuque-dropdown__glyph svg.yuque-icon {
+  width: 16px;
+  height: 16px;
+}
+#vditor .yuque-dropdown__group-title {
+  padding: 6px 14px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a94a6;
+  letter-spacing: 0.2px;
+}
+#vditor .yuque-dropdown__group + .yuque-dropdown__group {
+  border-top: 1px solid #eef0f4;
+}
+#vditor .yuque-dropdown__group--large {
+  min-width: 190px;
+}
+#vditor .yuque-dropdown__item--large {
+  gap: 14px;
+  padding: 11px 16px;
+  font-size: 14px;
+}
+#vditor .yuque-dropdown__glyph--large {
+  min-width: 36px;
+  font-size: 22px;
+  font-family: "Times New Roman", Georgia, serif;
+}
+#vditor .yuque-dropdown__glyph--large sup,
+#vditor .yuque-dropdown__glyph--large sub {
+  position: relative;
+  font-size: .68em;
+}
+#vditor .yuque-dropdown__glyph--large sup {
+  top: -.45em;
+  vertical-align: baseline;
+}
+#vditor .yuque-dropdown__glyph--large sub {
+  top: .45em;
+  vertical-align: baseline;
+}
+#vditor .yuque-dropdown__glyph--comment {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  letter-spacing: -.5px;
+}
+#vditor .yuque-dropdown__group--alert {
+  min-width: 236px;
+}
+#vditor .yuque-dropdown__group--alert .yuque-dropdown__item--large {
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+#vditor .yuque-dropdown__group--alert .yuque-dropdown__item--large + .yuque-dropdown__item--large {
+  border-top: 0;
+}
+#vditor .yuque-dropdown__group--alert .yuque-alert-glyph {
+  width: 26px;
+  height: 24px;
+}
+#vditor .yuque-dropdown__alert-panel {
+  padding: 10px 14px 14px;
+  border-top: 1px solid #eef0f4;
+  background: #fafbfc;
+}
+#vditor .yuque-dropdown__alert-panel[hidden] {
+  display: none !important;
+}
+#vditor .yuque-dropdown__alert-title {
+  margin: 2px 0 8px;
+  color: #6b7280;
+  font-size: 12px;
+}
+#vditor .yuque-dropdown__alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#vditor .yuque-dropdown__alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid #e5e8ee;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #2c3545;
+  font-size: 12px;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__alert-chip:hover {
+  border-color: #b9d9ce;
+  background: #f2faf6;
+}
+#vditor .yuque-dropdown__alert-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+#vditor .yuque-dropdown__image-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+#vditor .yuque-dropdown__link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+#vditor .yuque-dropdown {
+  min-width: 172px;
+}
+#vditor .yuque-dropdown:has(.yuque-dropdown__link-form) {
+  min-width: 330px;
+  padding: 0;
+  background: #f7f8f8;
+  border-color: #dcdfe3;
+}
+#vditor .yuque-dropdown:has(.yuque-dropdown__table-form) {
+  min-width: 430px;
+}
+#vditor .yuque-dropdown__table-form {
+  gap: 14px;
+}
+#vditor .yuque-dropdown__table-nums {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#vditor .yuque-dropdown__table-nums .yuque-dropdown__field {
+  flex: 1;
+}
+#vditor .yuque-dropdown__table-nums .yuque-dropdown__field > span {
+  min-width: 32px;
+}
+#vditor .yuque-dropdown__table-rows,
+#vditor .yuque-dropdown__table-cols {
+  flex: 1;
+  width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid #cfd4da;
+  border-radius: 2px;
+  background: #ffffff;
+  font-size: 14px;
+  color: #2c3545;
+  outline: none;
+}
+#vditor .yuque-dropdown__table-rows:focus,
+#vditor .yuque-dropdown__table-cols:focus {
+  border-color: #1b9a8b;
+}
+#vditor .yuque-dropdown__table-rows.is-invalid,
+#vditor .yuque-dropdown__table-cols.is-invalid {
+  border-color: #c0392b;
+}
+#vditor .yuque-dropdown__table-hint {
+  margin-top: -8px;
+  font-size: 11px;
+  color: #87909e;
+}
+#vditor .yuque-dropdown__table-align {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  color: #2c3545;
+}
+#vditor .yuque-dropdown__table-align label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__table-align input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2c3545;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__table-form .yuque-dropdown__actions {
+  justify-content: flex-end;
+}
+#vditor .yuque-dropdown__table-form .yuque-dropdown__primary,
+#vditor .yuque-dropdown__table-form .yuque-dropdown__secondary {
+  flex: 0 0 120px;
+}
+#vditor .yuque-dropdown__table-form .yuque-dropdown__primary {
+  background: #ffffff;
+}
+#vditor .yuque-dropdown__dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -14px 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e3e5e8;
+  font-size: 14px;
+  color: #2c3545;
+}
+#vditor .yuque-dropdown__dialog-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+#vditor .yuque-dropdown__dialog-actions button {
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__dialog-actions button:hover {
+  color: #1f2329;
+}
+#vditor .yuque-dropdown__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #2c3545;
+}
+#vditor .yuque-dropdown__field > span {
+  min-width: 66px;
+  white-space: nowrap;
+}
+#vditor .yuque-dropdown__text,
+#vditor .yuque-dropdown__url,
+#vditor .yuque-dropdown__img-alt,
+#vditor .yuque-dropdown__img-width,
+#vditor .yuque-dropdown__find,
+#vditor .yuque-dropdown__replace {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #cfd4da;
+  border-radius: 2px;
+  background: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+#vditor .yuque-dropdown__text:focus,
+#vditor .yuque-dropdown__url:focus,
+#vditor .yuque-dropdown__img-alt:focus,
+#vditor .yuque-dropdown__img-width:focus,
+#vditor .yuque-dropdown__find:focus,
+#vditor .yuque-dropdown__replace:focus {
+  border-color: #1b9a8b;
+}
+#vditor .yuque-dropdown__link-form .yuque-dropdown__file {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 2px;
+}
+#vditor .yuque-dropdown__url.is-invalid,
+#vditor .yuque-dropdown__find.is-invalid {
+  border-color: #c0392b;
+}
+#vditor .yuque-dropdown__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid #e3e5e8;
+}
+#vditor .yuque-dropdown__actions .yuque-dropdown__primary,
+#vditor .yuque-dropdown__secondary {
+  flex: 1;
+}
+#vditor .yuque-dropdown:has(.yuque-dropdown__link-form) .yuque-dropdown__primary {
+  border-color: #1b9a8b;
+  background: #eef8f6;
+  color: #1b9a8b;
+}
+/* 查找替换面板：对齐参考样式，两行输入配独立操作按钮 */
+#vditor .yuque-dropdown:has(.yuque-dropdown__find-form) {
+  min-width: 640px;
+  max-width: calc(100vw - 24px);
+}
+#vditor .yuque-dropdown__find-form {
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+#vditor .yuque-dropdown__find-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#vditor .yuque-dropdown__find-row .yuque-dropdown__field {
+  flex: 1;
+  min-width: 180px;
+  gap: 10px;
+}
+#vditor .yuque-dropdown__find-row .yuque-dropdown__field > span {
+  min-width: 48px;
+}
+#vditor .yuque-dropdown__find-row input {
+  height: 34px;
+}
+#vditor .yuque-dropdown__btn {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #2c3545;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__btn:hover {
+  border-color: #1b9a8b;
+  color: #1b9a8b;
+}
+#vditor .yuque-dropdown__btn kbd {
+  margin-left: 4px;
+  padding: 1px 4px;
+  border: 1px solid #e3e5e8;
+  border-radius: 2px;
+  background: #f7f8f8;
+  color: #7b8494;
+  font-family: inherit;
+  font-size: 11px;
+}
+#vditor .yuque-dropdown__btn--primary {
+  border-color: #1b9a8b;
+  background: #eef8f6;
+  color: #1b9a8b;
+}
+#vditor .yuque-dropdown__btn--primary:hover {
+  background: #dff2ee;
+}
+#vditor .yuque-dropdown__find-opts {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #e3e5e8;
+  font-size: 12px;
+  color: #6b7280;
+}
+#vditor .yuque-dropdown__find-opts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__find-tip {
+  margin-left: auto;
+  color: #98a1ae;
+}
+#vditor .yuque-dropdown__find-status {
+  margin-right: 8px;
+  font-size: 12px;
+  color: #1b9a8b;
+}
+#vditor .yuque-dropdown__secondary {
+  padding: 7px 10px;
+  border: 1px solid #d7dbe0;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #2c3545;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__secondary:hover {
+  background: #f0f2f5;
+}
+#vditor .yuque-dropdown__primary,
+#vditor .yuque-dropdown__file {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid #dfe3ea;
+  border-radius: 4px;
+  background: #f7f9fc;
+  color: #2c3545;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__primary {
+  border-color: #2468d6;
+  background: #2468d6;
+  color: #ffffff;
+}
+#vditor .yuque-dropdown__primary:hover {
+  background: #1d56b5;
+}
+#vditor .yuque-dropdown__file:hover {
+  background: #eef2f8;
+}
+#vditor .yuque-dropdown__file-input {
+  display: none;
+}
+#vditor .yuque-dropdown__hint {
+  font-size: 11px;
+  color: #c0392b;
+}
+#vditor .yuque-dropdown__sep {
+  border-top: 1px solid #eef0f4;
+  margin: 4px 0;
+}
+#vditor .yuque-dropdown__colors {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+#vditor .yuque-dropdown__swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #edf0f4;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 11px;
+  cursor: pointer;
+}
+#vditor .yuque-dropdown__swatch:hover,
+#vditor .yuque-dropdown__swatch.is-active {
+  border-color: #2468d6;
+}
+#vditor .yuque-dropdown__swatch span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 18px;
+  border-radius: 4px;
+  color: #ffffff;
+}
+#vditor .yuque-dropdown__swatch span.is-light {
+  color: #1f2329;
+}
+#vditor .yuque-dropdown__check {
+  width: 13px;
+  height: 13px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18));
+}
+
+/* 上下标与段落对齐，仅作用于渲染区，不改工具栏与源码区 */
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset :is(sup, sub) {
+  font-size: .72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset sup { top: -.45em; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset sub { bottom: -.18em; }
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset [align="left"] {
+  text-align: left !important;
+  text-indent: 0 !important;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset [align="center"] {
+  text-align: center !important;
+  text-indent: 0 !important;
+}
+:is(.vditor-preview, .vditor-wysiwyg, .vditor-ir) > .vditor-reset [align="right"] {
+  text-align: right !important;
+  text-indent: 0 !important;
+}
+
+/* ---------- 12. 大纲可折叠（工具栏不随大纲缩进，避免按钮超出编辑框） ---------- */
+#vditor .vditor-toolbar {
+  padding-left: 6px !important;
+}
+#vditor .vditor-outline__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  cursor: pointer;
+  user-select: none;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+  color: #4f5b6e;
+  transition: background-color .15s ease, color .15s ease;
+}
+#vditor .vditor-outline__title:hover {
+  background-color: #f4f6f9;
+  color: #2468d6;
+}
+#vditor .vditor-outline__title::before {
+  content: "";
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transform: rotate(90deg);
+  transition: transform .15s ease;
+}
+#vditor .vditor-outline--collapsed {
+  width: 34px !important;
+  overflow: visible;
+}
+#vditor .vditor-outline--collapsed .vditor-outline__title {
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 0;
+  font-size: 0;
+  height: 100%;
+}
+#vditor .vditor-outline--collapsed .vditor-outline__title::before {
+  transform: rotate(0deg);
+}
+#vditor .vditor-outline--collapsed .vditor-outline__content {
+  display: none;
+}
+#vditor .vditor-outline__content {
+  padding: 6px 0;
+  font-family: "Times New Roman", "Noto Serif SC", serif;
+}
+#vditor .yuque-dropdown__math {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+/* 原生下拉提示（标题等）与自定义菜单统一字号和字体 */
+#vditor .vditor-hint button {
+  font-family: inherit;
+  font-size: 14px;
+}
+
+/* 提示栏点击定位：预览提示栏可点击跳至源码行，IR/WYSIWYG 标题区光标回到正文开头 */
+#vditor .vditor-preview :is(.md-alert, blockquote[alt="emphasis"]) {
+  cursor: text;
+}
+#vditor .vditor-sv > [data-block].sv-alert-target {
+  background: rgba(29, 107, 89, 0.1);
+  border-radius: 2px;
+}
+
+/* 表情与符号面板：分类标签 + 网格，参考 Typora */
+#vditor .yuque-dropdown:has(.yuque-emoji-panel) {
+  width: 352px;
+  padding: 0;
+  overflow: hidden;
+}
+#vditor .yuque-emoji-panel__tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  background: #fafbfc;
+  border-bottom: 1px solid #eef0f4;
+}
+#vditor .yuque-emoji-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+#vditor .yuque-emoji-tab:hover {
+  background: #eef2f7;
+  color: #2c3545;
+}
+#vditor .yuque-emoji-tab.is-active {
+  background: #e8f0fe;
+  color: #2468d6;
+}
+#vditor .yuque-emoji-tab--search {
+  flex: 0 0 30px;
+}
+#vditor .yuque-emoji-icon {
+  width: 17px;
+  height: 17px;
+}
+#vditor .yuque-emoji-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #f1f3f7;
+}
+#vditor .yuque-emoji-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2c3545;
+}
+#vditor .yuque-emoji-panel__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #dfe4ec;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+#vditor .yuque-emoji-panel__search:focus {
+  border-color: #7aa7e8;
+}
+#vditor .yuque-emoji-panel__body {
+  max-height: 258px;
+  overflow-y: auto;
+  padding: 8px 10px 12px;
+  font-family: inherit;
+}
+#vditor .yuque-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+#vditor .yuque-emoji-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+#vditor .yuque-emoji-cell--symbol {
+  font-size: 17px;
+}
+#vditor .yuque-emoji-cell:hover {
+  background: #eef2f8;
+}
+#vditor .yuque-emoji-section + .yuque-emoji-section {
+  margin-top: 10px;
+}
+#vditor .yuque-emoji-section__title {
+  margin: 0 0 4px;
+  padding: 0 2px;
+  font-size: 12px;
+  color: #8b94a3;
+}
+#vditor .yuque-emoji-empty {
+  padding: 26px 12px;
+  font-size: 14px;
+  color: #8b94a3;
+  text-align: center;
+}
+
+/* 显示行号：源码编辑区左侧行号栏与工具栏激活态 */
+#vditor .vditor-line-numbers {
+  position: relative;
+  flex: none;
+  width: 46px;
+  overflow: hidden;
+  background: #fafbfc;
+  border-right: 1px solid #eef0f3;
+  user-select: none;
+  pointer-events: none;
+}
+#vditor .vditor-line-numbers__inner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  will-change: transform;
+}
+#vditor .vditor-line-number {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding-right: 10px;
+  box-sizing: border-box;
+  color: #9aa3af;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#vditor .vditor-line-measure {
+  overflow: hidden;
+}
+
+/* Vega / Vega-Lite 图表容器 */
+.vditor-vega {
+  margin: 20px 0;
+  text-align: center;
+}
+.vditor-vega > img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.vditor-vega-loading,
+.vditor-vega-error {
+  display: inline-block;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: #f5f7fa;
+  color: #64748b;
+  font-size: 13px;
+}
+.vditor-vega-error {
+  color: #c0392b;
+}
+
+/* 编辑模式下的 Vega 内联图表预览（不参与源码编辑） */
+.vditor-vega-inline {
+  margin: 10px 0 18px;
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #e6e9ef;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.vditor-vega-inline > img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* AntV Infographic 信息图容器 */
+.vditor-infographic {
+  margin: 20px 0;
+  text-align: center;
+}
+.vditor-infographic > img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.vditor-infographic-loading,
+.vditor-infographic-error {
+  display: inline-block;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: #f5f7fa;
+  color: #64748b;
+  font-size: 13px;
+}
+.vditor-infographic-error {
+  color: #c0392b;
+}
+
+/* 编辑模式下的信息图内联预览（不参与源码编辑） */
+.vditor-infographic-inline {
+  margin: 10px 0 18px;
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #e6e9ef;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+.vditor-infographic-inline > img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+html[data-theme='dark'] .vditor-infographic-loading,
+html[data-theme='dark'] .vditor-infographic-error {
+  background: #2b303a;
+  color: #aeb6c2;
+}
+html[data-theme='dark'] .vditor-infographic-inline {
+  border-color: #3a404c;
+  background: #23272f;
+}

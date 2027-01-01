@@ -15,12 +15,13 @@ export default {
 </script>
 
 <style lang="less">
-@import './assets/styles/element/index.css';
+@import './assets/styles/element/used.css';
 @import './assets/styles/style.less';
 @import '~vditor/dist/index.css';
+@import './assets/styles/dark-theme.css';
 
 #app {
-  font-family: 'Avenir', Helvetica, Arial, sans-serif;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-align: center;

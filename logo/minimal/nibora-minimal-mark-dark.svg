@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Nibora 云笺">
+<g transform="scale(1.00000)"><path d="M78 46 C78 37.2 85.2 30 94 30 L157 30 L194 67 L194 196 C194 204.8 186.8 212 178 212 L94 212 C85.2 212 78 204.8 78 196 Z" fill="#E8EAEE"/>
+<path d="M157 30 L157 59 C157 63.4 160.6 67 165 67 L194 67 Z" fill="#9AA3B2" opacity="0.38"/>
+<rect x="100" y="96" width="158" height="9" rx="4.5" fill="#1C1F24"/><rect x="100" y="124" width="158" height="9" rx="4.5" fill="#1C1F24"/>
+<path d="M28 196 C70 170 112 158 152 155 C182 153 208 140 230 112 C214 148 188 170 154 175 C112 181 70 197 28 196 Z" fill="#28AAE2"/></g>
+</svg>

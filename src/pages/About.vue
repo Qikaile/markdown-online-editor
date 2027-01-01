@@ -6,15 +6,15 @@
 
 <script>
 import PreviewVditor from '@components/PreviewVditor'
-import AboutAryaMd from '@config/aboutArya'
+import ReadmeMd from '../../README.md'
 
 export default {
-  name: 'about-arya',
+  name: 'about-Nibora',
 
   data() {
     return {
       isLoading: true,
-      pdata: AboutAryaMd
+      pdata: ReadmeMd
     }
   },
 

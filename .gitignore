@@ -1,8 +1,9 @@
 .DS_Store
 node_modules
 /dist
+/dist.bak
 
-arya.config.js
+Nibora.config.js
 
 # package-lock
 package-lock.json

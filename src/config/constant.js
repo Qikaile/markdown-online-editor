@@ -1,6 +1,8 @@
 /** @format */
 
-export const appTitle = '在线 Markdown 编辑器'
+export const brandName = 'Nibora'
+export const brandSubtitle = '云笺'
+export const appTitle = `${brandName} ${brandSubtitle}`
 
 export const exportTextMap = {
   '/export/png': '导出 PNG',

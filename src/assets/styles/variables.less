@@ -24,8 +24,10 @@
 @font-medium: 1.3rem;
 @font-small: 1rem;
 
-@header-height: 60px;
+@header-height: 52px;
 @max-body-width: 1440px;
 
 @el-message-zindex: 10000;
-@hint-css-zindex: 9999;
+/* 层级约定：顶栏 100 < 编辑器下拉 400/410 < AI 面板 2200/2300 < 设置弹窗 3000 < 登录页 3100
+   < 保存确认 3200 < 全局消息 10000；顶栏不再使用 9999，避免盖住弹窗遮罩与抽屉 */
+@hint-css-zindex: 100;

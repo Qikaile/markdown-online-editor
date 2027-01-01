@@ -1,5 +1,11 @@
 .el-message {
+  top: 60px !important;
   z-index: @el-message-zindex !important;
+  pointer-events: none;
+
+  .el-message__closeBtn {
+    pointer-events: auto;
+  }
 }
 .el-dropdown-menu__item {
   a {

@@ -1,38 +1,213 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="user-scalable=yes,width=device-width,initial-scale=1,maximum-scale=3">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="<%= BASE_URL %>favicon.ico">
-    <title>在线 Markdown 编辑器</title>
-    <meta name="keywords" content="Markdown, Online, Emoji, HTML to Markdown, Markdown to PDF, Markdown to 图片, 编辑器, 在线, 微信公众号, 流程图, 甘特图, 时序图, 任务列表, 实时预览, 五线谱, PPT 预览, 支持移动端, 滚动同步定位, 字符计数">
-    <meta name="description" content="Arya，是一款基于 Vue、Vditor，为未来而构建的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持 PPT 预览，以及绘制流程图、甘特图、时序图、任务列表、五线谱，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等。">
+    <title>Nibora 云笺 · 在线 Markdown 编辑器</title>
+    <meta name="keywords" content="Nibora, 云笺, Markdown, Online, Emoji, HTML to Markdown, Markdown to PDF, Markdown to 图片, 编辑器, 在线, 微信公众号, 流程图, 甘特图, 时序图, 任务列表, 实时预览, 五线谱, PPT 预览, 支持移动端, 滚动同步定位, 字符计数">
+    <meta name="description" content="Nibora 云笺，是一款基于 Vue、Vditor 的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持 PPT 预览，以及绘制流程图、甘特图、时序图、任务列表、五线谱，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等。">
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:site" content="@nicejadeyang" />
-    <meta name="twitter:title" content="Arya - 在线 Markdown 编辑器" />
-    <meta name="twitter:description" content="Arya，是一款基于 Vue、Vditor，为未来而构建的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持流程图、甘特图、时序图、任务列表，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等等。" />
+    <meta name="twitter:title" content="Nibora 云笺 - 在线 Markdown 编辑器" />
+    <meta name="twitter:description" content="Nibora 云笺，是一款基于 Vue、Vditor 的在线 Markdown 编辑器；轻量且强大：内置粘贴 HTML 自动转换为 Markdown，支持流程图、甘特图、时序图、任务列表、五线谱，可导出携带样式的图片、PDF、微信公众号特制的 HTML 等等。" />
     <meta name="twitter:image" content="https://image.nicelinks.site/markdown.png" />
-    <!-- compatible [vditor@3.4.6] Lute Asynchronous Request -->
-    <script src="//cdn.jsdelivr.net/npm/vditor@3.4.6/dist/js/lute/lute.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/vditor@3.4.6/dist/js/katex/katex.min.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/vditor@3.4.6/dist/js/highlight.js/highlight.pack.js"></script>
-    <script src="//cdn.jsdelivr.net/npm/vditor@3.4.6/dist/js/mermaid/mermaid.min.js"></script>
+    <!-- 第三方资源域名预连接，缩短 CDN 脚本与字体首次握手耗时 -->
+    <link rel="preconnect" href="https://cdn.jsdmirror.com">
+    <link rel="dns-prefetch" href="https://cdn.jsdmirror.com">
+    <link rel="preconnect" href="https://www.googletagmanager.com">
+    <!-- Lute 是编辑器初始化的必需依赖，提前并行下载，Vditor 初始化时可直接命中缓存 -->
+    <link rel="preload" as="script" href="https://cdn.jsdmirror.com/npm/vditor@3.4.6/dist/js/lute/lute.min.js">
     <script>
-      window.Lute = window.Lute || {}
-      window.hljs = window.hljs || {}
+      /* 一次性修复：删除当前文档中未闭合的代码围栏起始行（``` 或 ~~~） */
+      (function () {
+        var key = 'vditorvditor'
+        var md = localStorage.getItem(key) || ''
+        if (!/danya（淡雅）|Typora 主题使用文档/.test(md) && !/^#\s*使用文档/.test(md.trim())) return
+        /* 旧版使用文档说明中含行内三个反引号，破坏围栏配对，先替换为文字描述 */
+        if (md.indexOf('不要在前后加 ``` 代码围栏') >= 0) {
+          md = md.replace('不要在前后加 ``` 代码围栏', '前后不要加三个反引号组成的代码围栏')
+          localStorage.setItem(key, md)
+        }
+        var eol = md.indexOf('\r\n') >= 0 ? '\r\n' : '\n'
+        var lines = md.split(/\r?\n/)
+        var open = null
+        var openIdx = -1
+        for (var i = 0; i < lines.length; i++) {
+          var m = lines[i].match(/^ {0,3}(`{3,}|~{3,})/)
+          if (!m) continue
+          var fence = m[1]
+          if (!open) { open = fence; openIdx = i }
+          else if (fence[0] === open[0] && fence.length >= open.length) { open = null; openIdx = -1 }
+        }
+        if (open && openIdx >= 0) {
+          lines.splice(openIdx, 1)
+          localStorage.setItem(key, lines.join(eol))
+        }
+      })()
     </script>
-    
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor/dist/index.css" />
-    
-    <link rel="stylesheet" type="text/css" href="//fonts.googleapis.com/css?family=Open+Sans" />
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-86109050-7"></script>
+    <script>
+      /*
+       * 甘特图时间轴加宽，使短工期任务名仍落在任务条内部，避免文字溢出到条外。
+       * mermaid 由 Vditor 按需异步加载（不再在首屏同步阻塞），这里在 mermaid 挂载到 window 时
+       * 立即写入 ganttConfig，保证 Vditor 随后调用 mermaid.init 时能读到配置。
+       */
+      (function () {
+        var ganttConfig = {
+          useWidth: 1200,
+          titleTopMargin: 25,
+          barHeight: 20,
+          barGap: 4,
+          topPadding: 50,
+          leftPadding: 75,
+          gridLineStartPadding: 35,
+          fontSize: 11,
+          sectionFontSize: 11,
+          numberSectionStyles: 4,
+          axisFormat: '%Y-%m-%d'
+        }
+        var current
+        try {
+          Object.defineProperty(window, 'mermaid', {
+            configurable: true,
+            get: function () {
+              return current
+            },
+            set: function (value) {
+              if (value && typeof value === 'object') {
+                try {
+                  value.ganttConfig = ganttConfig
+                } catch (e) {
+                  /* 只读对象时忽略，不影响默认渲染 */
+                }
+              }
+              current = value
+            }
+          })
+        } catch (e) {
+          window.mermaid = { ganttConfig: ganttConfig }
+        }
+      })()
+    </script>
+    <script>
+      /*
+       * echarts 按需加载：默认不请求，只有文档里出现 echarts 代码块时，由页面调用
+       * window.__loadEcharts() 拉取 6.1.0（返回 Promise，导出页可等待加载完成后再渲染）。
+       * Vditor 只按脚本 id 判断 echarts 是否就绪，因此这里用占位脚本 + 轻量代理接管：
+       * Vditor 调用 echarts.init(...).setOption(...) 时先入队，等 6.1.0 加载完成后用真实实例重放，
+       * 既避免 Vditor 加载内置旧版，也避免脚本未就绪时报错。
+       */
+      (function () {
+        var queue = []
+        var real = null
+        var pending = null
+        function flush() {
+          if (!real) return
+          queue.splice(0).forEach(function (task) {
+            try {
+              var chart = real.init(task.el)
+              task.options.forEach(function (option) {
+                chart.setOption(option)
+              })
+            } catch (e) {
+              /* 单张图表配置异常不影响其余图表 */
+            }
+          })
+        }
+        window.echarts = {
+          init: function (el) {
+            if (real) return real.init(el)
+            var options = []
+            var task = null
+            return {
+              setOption: function (option) {
+                if (real) {
+                  try {
+                    real.init(el).setOption(option)
+                  } catch (e) {
+                    /* 忽略单张图表异常 */
+                  }
+                  return
+                }
+                options.push(option)
+                if (!task) {
+                  task = { el: el, options: options }
+                  queue.push(task)
+                }
+              },
+              resize: function () {},
+              dispose: function () {},
+              on: function () {},
+              off: function () {},
+              clear: function () {}
+            }
+          },
+          getInstanceByDom: function (el) {
+            return real && real.getInstanceByDom ? real.getInstanceByDom(el) : null
+          }
+        }
+        function loadEcharts() {
+          if (real) return Promise.resolve(real)
+          if (pending) return pending
+          pending = new Promise(function (resolve) {
+            var script = document.createElement('script')
+            script.src = 'https://cdn.jsdmirror.com/npm/echarts@6.1.0/dist/echarts.min.js'
+            script.async = true
+            script.onload = function () {
+              real = window.echarts
+              flush()
+              resolve(real)
+            }
+            script.onerror = function () {
+              pending = null
+              script.remove()
+              resolve(null)
+            }
+            document.head.appendChild(script)
+          })
+          return pending
+        }
+        window.__loadEcharts = loadEcharts
+      })()
+    </script>
+    <!-- 占位脚本：让 Vditor 认为 echarts 已就绪，实际由上方代理按需加载 6.1.0 -->
+    <script id="vditorEchartsScript"></script>
+    <!-- Global site tag (gtag.js) - Google Analytics：首屏渲染与交互完成后再加载，避免占用首屏主线程 -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'UA-86109050-7');
+      (function () {
+        var loaded = false
+        function loadGA() {
+          if (loaded) return
+          loaded = true
+          var script = document.createElement('script')
+          script.async = true
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=UA-86109050-7'
+          document.head.appendChild(script)
+        }
+        var events = ['pointerdown', 'keydown', 'touchstart', 'scroll']
+        function onInteract() {
+          events.forEach(function (name) {
+            window.removeEventListener(name, onInteract)
+          })
+          loadGA()
+        }
+        events.forEach(function (name) {
+          window.addEventListener(name, onInteract, { passive: true, once: true })
+        })
+        // 无交互的静默浏览在加载完成 6 秒后补加载
+        window.addEventListener(
+          'load',
+          function () {
+            setTimeout(loadGA, 6000)
+          },
+          { once: true }
+        )
+      })()
     </script>
   </head>
   <body>

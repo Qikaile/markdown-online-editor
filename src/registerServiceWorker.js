@@ -18,7 +18,7 @@ if (process.env.NODE_ENV === 'production') {
       console.log('Content has been cached for offline use.')
     },
     updated() {
-      console.log('New content is available; please refresh.')
+      console.log('新版本已就绪，刷新页面后生效。')
     },
     offline() {
       console.log('No internet connection found. App is running in offline mode.')

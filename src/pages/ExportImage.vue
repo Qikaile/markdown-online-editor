@@ -13,6 +13,7 @@
 <script>
 import { generateScreenshot } from '@helper/export'
 import PreviewVditor from '@components/PreviewVditor'
+import { getActiveDocumentContent } from '@helper/documents'
 
 export default {
   name: 'export-image',
@@ -20,7 +21,7 @@ export default {
   data() {
     return {
       isLoading: true,
-      pdata: localStorage.getItem('vditorvditor')
+      pdata: getActiveDocumentContent()
     }
   },
 

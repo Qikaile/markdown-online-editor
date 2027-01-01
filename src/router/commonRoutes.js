@@ -2,6 +2,8 @@
 
 import Frame from '@pages/partials/Frame'
 import NotFound from '@pages/partials/NotFound'
+// 首页是首屏必需页面，直接同步引入，避免额外的路由分块请求与样式延迟
+import Main from '@pages/Main'
 
 export default [
   {
@@ -9,17 +11,17 @@ export default [
     meta: {
       title: window.$appTitle
     },
-    component: resolve => require(['@pages/Main'], resolve)
+    component: Main
   },
   {
-    path: '/about-arya',
+    path: '/about-Nibora',
     meta: {
       title: `关于 | ${window.$appTitle}`
     },
     component: Frame,
     children: [
       {
-        path: '/',
+        path: '',
         meta: {
           title: `关于 | ${window.$appTitle}`
         },

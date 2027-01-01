@@ -1,0 +1,840 @@
+/* 暗黑模式：仅作用于编辑器页面外壳（顶栏、状态栏）与 Vditor 区域，
+   所有选择器以 html[data-theme='dark'] 开头，导出页面与导出产物保持亮色 */
+
+/* ---------- 1. 配色变量 ---------- */
+html[data-theme='dark'] {
+  --dk-bg-page: #1e212a;
+  --dk-bg-panel: #1a1c21;
+  --dk-bg-editor: #1e212a;
+  --dk-bg-hover: #262a32;
+  --dk-bg-active: #1f2c40;
+  --dk-border: #2c3038;
+  --dk-border-soft: #23262d;
+  --dk-text: #e3e6ea;
+  --dk-text-secondary: #9aa3af;
+  --dk-text-muted: #7d8693;
+  --dk-accent: #6fa8f5;
+
+  /* 覆盖 danya 预览正文变量 */
+  --color-bg: #1e212a;
+  --color-text: #d5d9e0;
+  --color-text-secondary: #8d96a3;
+  --color-heading: #eef1f5;
+  --color-border: #343943;
+  --color-hover-bg: #262a32;
+  --color-accent: #3fae96;
+  --color-accent-strong: #5ec8b0;
+  --color-accent-soft: rgba(63, 174, 150, 0.14);
+  --color-selection: rgba(63, 174, 150, 0.32);
+  --link-color: #6fa8f5;
+  --link-hover: #93beff;
+  --link-underline: rgba(111, 168, 245, 0.4);
+  --mark-bg: #5a5220;
+  --kbd-bg: #262a32;
+  --kbd-border: #3c424c;
+  --hr-color: #343943;
+  --inline-code-bg: #23272f;
+  --inline-code-color: #6fc9b6;
+  --quote-bg: rgba(63, 174, 150, 0.14);
+  --quote-border: #5ec8b0;
+  --quote-text: #d5d9e0;
+  --alert-note: #7fb2f7;
+  --alert-note-bg: rgba(37, 99, 196, 0.22);
+  --alert-tip: #4fc48d;
+  --alert-tip-bg: rgba(31, 132, 90, 0.22);
+  --alert-important: #b492f5;
+  --alert-important-bg: rgba(124, 77, 207, 0.24);
+  --alert-warning: #e2a54d;
+  --alert-warning-bg: rgba(178, 106, 0, 0.24);
+  --alert-caution: #f08086;
+  --alert-caution-bg: rgba(207, 63, 69, 0.24);
+  --fence-bg: #1e2a29;
+  --fence-text: #d5d9e0;
+  --fence-border: #2d4640;
+  --fence-edge: #3a5a52;
+  --fence-shadow: -0.375rem 0.4375rem 0.625rem rgba(0, 0, 0, 0.35),
+    0 0.5rem 0.875rem rgba(0, 0, 0, 0.25);
+  --gutter-color: #6a7380;
+  --fence-lang-color: #8d96a3;
+  --fence-tip-bg: rgba(63, 174, 150, 0.22);
+  --fence-tip-text: #7fd4c1;
+  --fence-tip-border: rgba(63, 174, 150, 0.4);
+  --cm-comment: #7d8693;
+  --cm-keyword: #ff7b72;
+  --cm-string: #a5d6ff;
+  --cm-number: #79c0ff;
+  --cm-atom: #79c0ff;
+  --cm-func: #d2a8ff;
+  --cm-variable: #e6edf3;
+  --cm-property: #79c0ff;
+  --cm-operator: #c9d1d9;
+  --cm-meta: #ffa657;
+  --cm-tag: #7ee787;
+  --cm-attribute: #79c0ff;
+  --cm-error: #ff7b72;
+  --cm-selection-bg: rgba(84, 158, 235, 0.45);
+  --table-rule: #8a93a0;
+  --table-head-text: #eef1f5;
+  --table-hover: rgba(63, 174, 150, 0.12);
+  --table-border: #343943;
+  --table-head-bg: #22262e;
+  --table-stripe: #1a1d23;
+  --math-hover-bg: rgba(63, 174, 150, 0.12);
+  --scrollbar-color: #3a404a;
+  --scrollbar-hover: #4a515d;
+  --toc-bg: rgba(63, 174, 150, 0.08);
+  --toc-border: rgba(63, 174, 150, 0.3);
+  --h1-line-color: rgba(63, 174, 150, 0.5);
+  --color-bg-sidebar: #1a1c21;
+}
+
+/* ---------- 2. 页面外壳 ---------- */
+html[data-theme='dark'],
+html[data-theme='dark'] body {
+  background-color: #1e212a !important;
+}
+html[data-theme='dark'] .index-page {
+  background-color: #1e212a;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .header-wrapper {
+  background-color: #1a1c21;
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] .header-wrapper .header-brand {
+  color: #e3e6ea;
+}
+html[data-theme='dark'] .header-wrapper .header-link {
+  color: #4ade80;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn {
+  color: #9aa3af;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn:hover {
+  background: #262a32;
+  color: #e3e6ea;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn[data-tip]::after {
+  background: #3a4048;
+  color: #f2f4f7;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn[data-tip]::before {
+  border-bottom-color: #3a4048;
+}
+html[data-theme='dark'] .status-bar {
+  background: #1a1c21;
+  border-top-color: #2c3038;
+  color: #8d96a3;
+}
+html[data-theme='dark'] .status-bar .status-sep {
+  color: #3a4048;
+}
+html[data-theme='dark'] .status-bar .sync-scroll-label {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .status-bar .status-item--dirty {
+  color: #e2a54d;
+}
+html[data-theme='dark'] .el-dropdown-menu {
+  background-color: #1f2228;
+  border-color: #2c3038;
+}
+html[data-theme='dark'] .el-dropdown-menu__item {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .el-dropdown-menu__item:hover {
+  background-color: #262a32;
+  color: #ffffff;
+}
+html[data-theme='dark'] .el-dropdown-menu__item--divided {
+  border-top-color: #2c3038;
+}
+html[data-theme='dark'] .el-dropdown-menu__item--divided::before {
+  background-color: #1f2228;
+}
+html[data-theme='dark'] .el-dropdown-menu__item .dropdown-icon {
+  fill: #d5d9e0;
+}
+html[data-theme='dark'] .preview-vditor {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] .preview-vditor #khaleesi .vditor-content {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] .preview-vditor #khaleesi .vditor-preview {
+  background-color: #1e212a;
+  box-shadow: none;
+}
+
+/* ---------- 3. Vditor 外壳：工具栏、编辑区、预览区 ---------- */
+html[data-theme='dark'] #vditor {
+  --toolbar-background-color: #1a1c21;
+  --toolbar-icon-color: #9aa3af;
+  --toolbar-icon-hover-color: #e3e6ea;
+  --border-color: #2c3038;
+  --panel-background-color: #1a1c21;
+  --panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --textarea-background-color: #1e212a;
+  --textarea-text-color: #d5d9e0;
+  --second-color: #3a4048;
+  --blockquote-color: #9aa3af;
+  color: #d5d9e0;
+  background-color: #1e212a;
+  border-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar,
+html[data-theme='dark'] #vditor .vditor-content,
+html[data-theme='dark'] #vditor .vditor-preview {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar {
+  background-color: #1a1c21;
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar__item .vditor-tooltipped:hover {
+  background-color: #262a32;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar__item .vditor-tooltipped.is-active {
+  color: #6fa8f5;
+  background-color: #1f2c40;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar__divider {
+  background-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-content {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] #vditor .vditor-sv {
+  background-color: #1e212a;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .vditor-sv .vditor-sv__marker {
+  color: #8b93a1;
+}
+html[data-theme='dark'] #vditor .vditor-preview {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] #vditor .vditor-resize {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] #vditor .vditor-outline {
+  background-color: #1a1c21;
+  border-right-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-outline__title {
+  color: #c3c9d2;
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-outline__content a {
+  color: #aab2be;
+}
+html[data-theme='dark'] #vditor .vditor-outline__content a:hover {
+  color: #e3e6ea;
+}
+html[data-theme='dark'] #vditor .vditor-panel {
+  background-color: #1f2228;
+  border-color: #2c3038;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .vditor-hint {
+  background-color: #1f2228;
+  border-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-hint button {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .vditor-hint button:hover,
+html[data-theme='dark'] #vditor .vditor-hint button.vditor-hint--current {
+  background-color: #262a32;
+  color: #ffffff;
+}
+html[data-theme='dark'] #vditor .vditor-tip {
+  background-color: #2a2e36;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar__item .vditor-tooltipped::after {
+  background: #3a4048;
+  color: #f2f4f7;
+}
+
+/* ---------- 4. 预览正文暗色适配（补充硬编码颜色） ---------- */
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset {
+  color: var(--color-text);
+  background-color: transparent;
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h1,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h2,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h3,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h4,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h5,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset h6 {
+  color: var(--color-heading);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset a {
+  color: var(--link-color);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset strong {
+  color: var(--strong-color);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset hr {
+  background: var(--hr-color);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset blockquote,
+html[data-theme='dark'] #vditor .vditor-ir .vditor-reset blockquote,
+html[data-theme='dark'] #vditor .vditor-wysiwyg .vditor-reset blockquote {
+  color: var(--quote-text);
+  background: var(--quote-bg);
+  border-left-color: var(--quote-border);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset code:not(.hljs):not(.highlight-chroma) {
+  background-color: var(--inline-code-bg);
+  color: var(--inline-code-color);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset kbd {
+  background-color: var(--kbd-bg);
+  border-color: var(--kbd-border);
+  color: var(--color-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset mark {
+  background-color: var(--mark-bg);
+  color: var(--color-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset table th,
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset table td {
+  color: var(--color-text);
+  border-color: var(--table-border);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset table th {
+  color: var(--table-head-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset table tr:hover td {
+  background-color: var(--table-hover);
+}
+/* 任务列表复选框：danya 默认白底，暗色下改为透明底 + 浅描边，避免白块刺眼 */
+html[data-theme='dark'] #vditor .vditor-reset input[type="checkbox"] {
+  background-color: #1e212a;
+  border-color: #59636f;
+}
+html[data-theme='dark'] #vditor .vditor-reset input[type="checkbox"]:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset pre {
+  color: var(--fence-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset pre code.hljs {
+  background-color: transparent;
+  color: var(--fence-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset .katex {
+  color: var(--color-text);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset .toc {
+  background: var(--toc-bg);
+  border-color: var(--toc-border);
+}
+html[data-theme='dark'] #vditor .vditor-preview > .vditor-reset .toc a {
+  color: var(--color-text);
+}
+
+/* ---------- 5. 即时渲染与所见即所得编辑区 ---------- */
+html[data-theme='dark'] #vditor .vditor-ir,
+html[data-theme='dark'] #vditor .vditor-wysiwyg {
+  background-color: #1e212a;
+}
+html[data-theme='dark'] #vditor .vditor-ir > .vditor-reset,
+html[data-theme='dark'] #vditor .vditor-wysiwyg > .vditor-reset {
+  color: var(--color-text);
+  background-color: transparent;
+}
+html[data-theme='dark'] #vditor .vditor-sv:empty::before,
+html[data-theme='dark'] #vditor .vditor-ir > .vditor-reset:empty::before,
+html[data-theme='dark'] #vditor .vditor-wysiwyg > .vditor-reset:empty::before {
+  color: #4a5261;
+}
+
+/* ---------- 6. 工具栏扩展面板 ---------- */
+html[data-theme='dark'] #vditor .yuque-dropdown {
+  background: #1f2228;
+  border-color: #2c3038;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown:has(.yuque-dropdown__link-form) {
+  background: #1f2228;
+  border-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__item {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__item:hover {
+  background: #262a32;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__glyph {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__group-title {
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__group + .yuque-dropdown__group {
+  border-top-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__alert-panel {
+  background: #1a1c21;
+  border-top-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__alert-title {
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__alert-chip {
+  background: #262a32;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__alert-chip:hover {
+  background: #2f343d;
+  border-color: #3fae96;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown label,
+html[data-theme='dark'] #vditor .yuque-dropdown__field,
+html[data-theme='dark'] #vditor .yuque-dropdown__field > span,
+html[data-theme='dark'] #vditor .yuque-dropdown__table-align {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__table-align input[type='radio'] {
+  accent-color: #6fa8f5;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__dialog-head {
+  color: #e3e6ea;
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__dialog-actions button {
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__dialog-actions button:hover {
+  color: #ffffff;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__table-hint,
+html[data-theme='dark'] #vditor .yuque-dropdown__find-tip,
+html[data-theme='dark'] #vditor .yuque-dropdown__find-status {
+  color: #8d96a3;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__sep {
+  border-top-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__secondary {
+  background: #262a32;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__secondary:hover {
+  background: #2f343d;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__file {
+  background: #262a32;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__file:hover {
+  background: #2f343d;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__table-form .yuque-dropdown__primary {
+  background: #2e8b74;
+  border-color: #2e8b74;
+  color: #ffffff;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__table-form .yuque-dropdown__primary:hover {
+  background: #35a189;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__btn {
+  background: #262a32;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__btn:hover {
+  border-color: #3fae96;
+  color: #7fd4c1;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__btn kbd {
+  background: #1a1c21;
+  border-color: #3a4048;
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__btn--primary {
+  border-color: #2e8b74;
+  background: #1e3a34;
+  color: #7fd4c1;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__btn--primary:hover {
+  background: #264a42;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown__find-opts {
+  border-top-color: #2c3038;
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown input,
+html[data-theme='dark'] #vditor .yuque-dropdown select,
+html[data-theme='dark'] #vditor .yuque-dropdown textarea {
+  background: #1e212a;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-dropdown input::placeholder,
+html[data-theme='dark'] #vditor .yuque-dropdown textarea::placeholder {
+  color: #6f7885;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar .yuque-brush-hint {
+  background: #1e2a29;
+  border-color: #2d4640;
+  color: #7fd4c1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+html[data-theme='dark'] #vditor .yuque-emoji-panel__tabs {
+  background: #1a1c21;
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-tab {
+  color: #9aa3af;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-tab:hover {
+  background: #262a32;
+  color: #e3e6ea;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-tab.is-active {
+  background: #1f2c40;
+  color: #6fa8f5;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-panel__head {
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-panel__title {
+  color: #e3e6ea;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-panel__search {
+  background: #1e212a;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-cell:hover {
+  background: #262a32;
+}
+html[data-theme='dark'] #vditor .yuque-emoji-section__title,
+html[data-theme='dark'] #vditor .yuque-emoji-empty {
+  color: #8d96a3;
+}
+
+/* ---------- 7. 滚动条 ---------- */
+html[data-theme='dark'] #vditor ::-webkit-scrollbar-thumb,
+html[data-theme='dark'] .index-page ::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-color);
+}
+html[data-theme='dark'] #vditor ::-webkit-scrollbar-thumb:hover,
+html[data-theme='dark'] .index-page ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-hover);
+}
+
+/* ---------- 8. WebDAV 设置弹窗 ---------- */
+html[data-theme='dark'] .webdav-mask {
+  background: rgba(0, 0, 0, 0.6);
+}
+html[data-theme='dark'] .webdav-dialog {
+  background: #1a1c21;
+  color: #d5d9e0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+html[data-theme='dark'] .webdav-header .webdav-title {
+  color: #e8ebef;
+}
+html[data-theme='dark'] .webdav-header .webdav-close {
+  color: #9aa3af;
+}
+html[data-theme='dark'] .webdav-header .webdav-close:hover {
+  background: #262a32;
+  color: #e8ebef;
+}
+html[data-theme='dark'] .webdav-body .webdav-switch {
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .webdav-body .webdav-switch input[type='checkbox'] {
+  accent-color: #4f8ef7;
+}
+html[data-theme='dark'] .webdav-body .webdav-field .webdav-label {
+  color: #a8b0bc;
+}
+html[data-theme='dark'] .webdav-body .webdav-field input {
+  background: #1e212a;
+  border-color: #3a4048;
+  color: #e3e6ea;
+}
+html[data-theme='dark'] .webdav-body .webdav-field input:focus {
+  border-color: #4f8ef7;
+}
+html[data-theme='dark'] .webdav-body .webdav-field input::placeholder {
+  color: #6f7885;
+}
+html[data-theme='dark'] .webdav-body .webdav-hint {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .webdav-body .webdav-message.is-success {
+  color: #4ade80;
+}
+html[data-theme='dark'] .webdav-body .webdav-message.is-error {
+  color: #f87171;
+}
+html[data-theme='dark'] .webdav-footer .webdav-btn {
+  background: #22252b;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .webdav-footer .webdav-btn:hover {
+  background: #2a2e36;
+}
+html[data-theme='dark'] .webdav-footer .webdav-btn--primary {
+  background: #4f8ef7;
+  border-color: #4f8ef7;
+  color: #ffffff;
+}
+html[data-theme='dark'] .webdav-footer .webdav-btn--primary:hover {
+  background: #3b7be4;
+}
+html[data-theme='dark'] .account-card {
+  background: #1e2128;
+  border-color: #343a44;
+}
+html[data-theme='dark'] .account-card .webdav-btn {
+  background: #252932;
+  border-color: #3a4048;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .account-card .webdav-btn:hover {
+  background: #2d323c;
+}
+html[data-theme='dark'] .account-card .webdav-btn--primary {
+  background: #4f8ef7;
+  border-color: #4f8ef7;
+  color: #ffffff;
+}
+html[data-theme='dark'] .account-card .webdav-btn--primary:hover {
+  background: #3b7be4;
+}
+html[data-theme='dark'] .account-divider {
+  border-bottom-color: #343a44;
+  color: #a8b0bc;
+}
+
+/* ---------- 9. 侧栏（文件与大纲） ---------- */
+html[data-theme='dark'] .file-sidebar {
+  background: #17191d;
+  border-right-color: #2c3038;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-tabs {
+  border-bottom-color: #2c3038;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-tab {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-tab:hover {
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-tab.is-active {
+  color: #e8ebef;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-tab.is-active::after {
+  background: #4f8ef7;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-collapse {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .file-sidebar .sidebar-collapse:hover {
+  background: #262a32;
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .files-count {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .file-sidebar .files-new {
+  background: #22252b;
+  border-color: #3a4048;
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .files-new:hover {
+  background: #1f2c40;
+  border-color: #4f8ef7;
+}
+html[data-theme='dark'] .file-sidebar .file-item {
+  color: #c3c9d2;
+}
+html[data-theme='dark'] .file-sidebar .file-item:hover {
+  background: #22252b;
+}
+html[data-theme='dark'] .file-sidebar .file-item.is-active {
+  background: #1f2c40;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .file-item.is-confirming {
+  background: #2a2218;
+}
+html[data-theme='dark'] .file-sidebar .file-main svg {
+  color: #7c8594;
+}
+html[data-theme='dark'] .file-sidebar .file-item.is-active .file-main svg {
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .file-icon-btn {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .file-sidebar .file-icon-btn:hover {
+  background: #2e333c;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .file-rename {
+  background: #1e212a;
+  border-color: #4f8ef7;
+  color: #e3e6ea;
+}
+html[data-theme='dark'] .file-sidebar .file-confirm {
+  color: #e2a54d;
+}
+html[data-theme='dark'] .file-sidebar .file-text-btn {
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .file-text-btn:hover {
+  background: #2e333c;
+}
+html[data-theme='dark'] .file-sidebar .file-text-btn.is-danger {
+  color: #f87171;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud {
+  border-top-color: #2c3038;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-title {
+  color: #b6bdc8;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-title em {
+  background: #1f2c40;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-refresh {
+  background: #22252b;
+  border-color: #3a4048;
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-refresh:hover:not(:disabled) {
+  background: #1f2c40;
+  border-color: #4f8ef7;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-refresh:disabled {
+  color: #5c6573;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-note {
+  color: #7c8594;
+}
+html[data-theme='dark'] .file-sidebar .files-cloud-note.is-error {
+  color: #f87171;
+}
+html[data-theme='dark'] .file-sidebar .file-item--cloud .file-main svg {
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .file-sidebar .files-tip {
+  border-top-color: #2c3038;
+  color: #7c8594;
+}
+html[data-theme='dark'] .file-sidebar .outline-item {
+  color: #b6bdc8;
+}
+html[data-theme='dark'] .file-sidebar .outline-item:hover {
+  background: #22252b;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .outline-item.is-active {
+  background: #1f2c40;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .outline-empty {
+  color: #7c8594;
+}
+html[data-theme='dark'] .file-sidebar .rail-btn {
+  color: #8d96a3;
+}
+html[data-theme='dark'] .file-sidebar .rail-btn:hover {
+  background: #262a32;
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .file-sidebar .rail-btn.is-active {
+  background: #1f2c40;
+  color: #8ab4f8;
+}
+
+/* ---------- 10. 保存提示弹窗 ---------- */
+html[data-theme='dark'] .save-prompt-mask {
+  background: rgba(0, 0, 0, 0.55);
+}
+html[data-theme='dark'] .save-prompt {
+  background: #1a1c21;
+  color: #c3c9d2;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+html[data-theme='dark'] .save-prompt .save-prompt__title {
+  color: #e8ebef;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__line {
+  color: #c3c9d2;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__error {
+  color: #f87171;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__btn {
+  background: #2a2e36;
+  color: #d5d9e0;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__btn:hover {
+  background: #343943;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__btn--primary {
+  background: #2f8f79;
+  color: #ffffff;
+}
+html[data-theme='dark'] .save-prompt .save-prompt__btn--primary:hover {
+  background: #277a67;
+}
+
+/* ---------- 11. 状态栏同步滚动复选框 ---------- */
+html[data-theme='dark'] .status-bar .sync-scroll-label input[type='checkbox'] {
+  border-color: #4a5261;
+  background-color: #1e212a;
+}
+html[data-theme='dark'] .status-bar .sync-scroll-label input[type='checkbox']:checked {
+  border-color: #4f8ef7;
+  background-color: #4f8ef7;
+}
+
+/* ---------- 12. 源码编辑区行号 ---------- */
+html[data-theme='dark'] #vditor .vditor-line-numbers {
+  background: #17191d;
+  border-right-color: #2c3038;
+}
+html[data-theme='dark'] #vditor .vditor-line-number {
+  color: #5f6a78;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn--line-number.is-active {
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn--line-number.is-active:hover {
+  color: #8ab4f8;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn--save.is-saving {
+  color: #6fa8f5;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn--account.is-active {
+  color: #5ec8b0;
+}
+html[data-theme='dark'] #vditor .vditor-toolbar__item .yuque-quote-mark {
+  color: #9aa3af;
+}
+html[data-theme='dark'] .header-wrapper .nav-icon-btn--clear:hover {
+  color: #f87171;
+}
+html[data-theme='dark'] .webdav-body .webdav-switch--proxy {
+  color: #a8b0bc;
+}

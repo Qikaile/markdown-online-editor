@@ -1,3 +1,5 @@
+<!-- @format -->
+
 <template>
   <div class="preview-vditor" v-loading="isLoading" element-loading-text="正在努力，请稍候...">
     <div id="khaleesi" class="vditor-preview" />
@@ -6,6 +8,9 @@
 
 <script>
 import Vditor from 'vditor'
+import { danyaTransform } from '@helper/danyaTransform'
+import { bindVegaAutoRender } from '@helper/vegaRenderer'
+import { bindInfographicAutoRender } from '@helper/infographicRenderer'
 
 export default {
   name: 'PreviewVditor',
@@ -32,28 +37,77 @@ export default {
   components: {},
 
   mounted() {
-    this.initVditor()
+    // 含 echarts 代码块时先等 6.1.0 加载完成再渲染预览，保证导出时图表已就绪
+    const hasEcharts = /```\s*echarts\b/.test(this.pdata || '')
+    if (hasEcharts && typeof window.__loadEcharts === 'function') {
+      window.__loadEcharts().then(() => this.initVditor())
+    } else {
+      this.initVditor()
+    }
     this.$utils.hideVditorTextarea()
+  },
+
+  beforeDestroy() {
+    clearTimeout(this.previewTimer)
   },
 
   methods: {
     initVditor() {
       const options = {
+        cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
         width: '61.8%',
         mode: 'sv',
         preview: {
-          delay: 1000,
-          show: true
+          delay: 100,
+          show: true,
+          transform: danyaTransform,
+          cdn: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6',
+          theme: {
+            path: 'https://cdn.jsdmirror.com/npm/vditor@3.4.6/dist/css/content-theme'
+          }
         }
       }
       this.vditor = new Vditor('khaleesi', options)
+      const root = document.getElementById('khaleesi')
+      if (root) {
+        bindVegaAutoRender(root)
+        bindInfographicAutoRender(root)
+        const unlock = () => {
+          root.querySelectorAll('input[type="checkbox"][disabled]').forEach(box => {
+            box.removeAttribute('disabled')
+          })
+        }
+        unlock()
+        const observer = new MutationObserver(unlock)
+        observer.observe(root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['disabled']
+        })
+      }
       this.$nextTick(() => {
-        this.isLoading = false
+        this.waitPreviewReady()
       })
     },
 
+    // 预览内容由 Vditor 异步渲染，确认 .vditor-reset 已有内容后再结束 loading，避免导出空内容
+    waitPreviewReady() {
+      const start = Date.now()
+      const check = () => {
+        const root = document.getElementById('khaleesi')
+        const reset = root && root.querySelector('.vditor-content .vditor-preview .vditor-reset')
+        if ((reset && reset.childNodes.length) || Date.now() - start > 3000) {
+          this.isLoading = false
+          return
+        }
+        this.previewTimer = setTimeout(check, 100)
+      }
+      check()
+    },
+
     setDefaultText() {
-      localStorage.setItem('vditorkhaleesi', this.pdata)
+      localStorage.setItem('vditorkhaleesi', String(this.pdata || ''))
     }
   }
 }

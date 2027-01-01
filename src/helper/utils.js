@@ -78,9 +78,10 @@ export default {
   },
 
   getExportFileName() {
-    const type = location.pathname.split('/')[0]
+    const segments = location.pathname.split('/').filter(Boolean)
+    const type = segments.length ? segments[segments.length - 1] : 'pdf'
     const timestamp = this.getTimestamp()
-    const filename = `arya-${timestamp}.${type}`
+    const filename = `nibora-${timestamp}.${type}`
     return filename
   },
 

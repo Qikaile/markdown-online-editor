@@ -1,0 +1,1059 @@
+/**
+ * UI 视觉层 · Minimal Swiss（冷灰纸面 + 单一品牌蓝）
+ *
+ * 设计思路：
+ *   1. 全站沿用项目原有字体（Times New Roman / Noto Serif SC），仅调整配色与布局；
+ *      文档正文与预览继续由 danya 主题的宋体 / Times 排版控制。
+ *   2. 画布（--ds-canvas）与卡片（--ds-surface）分层：侧栏与编辑器是两张并排的
+ *      圆角卡片，留出 10px 沟槽，弱化“铺满屏幕的表格线”感。
+ *   3. 全站唯一强调色为品牌蓝（--ds-accent），与设置弹窗主按钮保持一致；
+ *      明暗两套令牌通过 html[data-theme='dark'] 切换，规则只写一份。
+ *   4. 选择器统一带 html #app 前缀，优先级高于组件内同名样式与 dark-theme.css。
+ *
+ * 目录：
+ *   01 设计令牌        02 页面骨架与工作台画布   03 顶栏
+ *   04 文件侧栏        05 编辑器卡片            06 编辑器工具栏
+ *   07 源码区与预览区   08 状态栏                09 编辑器下拉与全局消息
+ *   10 弹窗外壳        11 暗色主题补充           12 响应式
+ *   13 可访问性与动效
+ */
+
+/* ==========================================================================
+   01 设计令牌
+   ========================================================================== */
+:root {
+  /* 中性色 · 亮色 */
+  --ds-canvas: #eceff3;
+  --ds-surface: #ffffff;
+  --ds-surface-subtle: #f6f8fa;
+  --ds-surface-hover: #eef1f5;
+  --ds-surface-active: #e9f1ff;
+  --ds-border: #e1e6ec;
+  --ds-border-strong: #ccd4de;
+  --ds-ink: #18212f;
+  --ds-ink-secondary: #4c5869;
+  --ds-ink-muted: #75828f;
+  --ds-ink-faint: #9aa6b4;
+
+  /* 强调色与语义色 */
+  --ds-accent: #2563eb;
+  --ds-accent-hover: #1d4ed8;
+  --ds-accent-soft: #e9f1ff;
+  --ds-accent-softer: #f3f7ff;
+  --ds-on-accent: #ffffff;
+  --ds-success: #15803d;
+  --ds-warning: #b45309;
+  --ds-warning-soft: #fff7ed;
+  --ds-danger: #dc2626;
+  --ds-danger-soft: #fef2f2;
+
+  /* 编辑器专用 */
+  --ds-preview-bg: #f8fafc;
+  --ds-toolbar-icon: #4f5c6e;
+
+  /* 形状与层次 */
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 14px;
+  --ds-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -20px rgba(15, 23, 42, 0.22);
+  --ds-shadow-pop: 0 12px 32px rgba(15, 23, 42, 0.16);
+  --ds-ease: 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+html[data-theme='dark'] {
+  --ds-canvas: #111419;
+  --ds-surface: #181c22;
+  --ds-surface-subtle: #1d222a;
+  --ds-surface-hover: #232a33;
+  --ds-surface-active: rgba(138, 180, 248, 0.14);
+  --ds-border: #2a313c;
+  --ds-border-strong: #3c4654;
+  --ds-ink: #e7ecf2;
+  --ds-ink-secondary: #a8b3c2;
+  --ds-ink-muted: #7e8a9a;
+  --ds-ink-faint: #5d6878;
+
+  --ds-accent: #8ab4f8;
+  --ds-accent-hover: #aac9ff;
+  --ds-accent-soft: rgba(138, 180, 248, 0.15);
+  --ds-accent-softer: rgba(138, 180, 248, 0.08);
+  --ds-on-accent: #0d1b33;
+  --ds-success: #4ade80;
+  --ds-warning: #fbbf24;
+  --ds-warning-soft: rgba(251, 191, 36, 0.12);
+  --ds-danger: #f87171;
+  --ds-danger-soft: rgba(248, 113, 113, 0.14);
+
+  --ds-preview-bg: #14181e;
+  --ds-toolbar-icon: #a5b0be;
+
+  --ds-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 40px -24px rgba(0, 0, 0, 0.85);
+  --ds-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* ==========================================================================
+   02 页面骨架与工作台画布
+   ========================================================================== */
+html #app .index-page {
+  background-color: var(--ds-canvas);
+}
+
+html #app .index-page .editor-body {
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--ds-canvas);
+}
+
+/* 编辑器卡片：工具栏、源码区与预览区都收进这张圆角卡片内 */
+html #app .index-page #vditor {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background-color: var(--ds-surface);
+  box-shadow: var(--ds-shadow-card);
+  overflow: hidden;
+}
+
+html #app .index-page #vditor:fullscreen {
+  border: 0;
+  border-radius: 0;
+}
+
+/* ==========================================================================
+   03 顶栏
+   ========================================================================== */
+html #app .header-wrapper {
+  background-color: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+html #app .header-wrapper .header-inner {
+  padding: 0 16px;
+}
+
+html #app .header-wrapper .header-brand {
+  gap: 10px;
+  color: var(--ds-ink);
+}
+
+html #app .header-wrapper .header-brand .brand-logo {
+  width: 30px;
+  height: 30px;
+}
+
+html #app .header-wrapper .header-brand .brand-logo--dark {
+  display: none;
+}
+
+html #app .header-wrapper .header-brand .brand-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ds-ink);
+}
+
+html #app .header-wrapper .header-brand .brand-subtitle {
+  padding-left: 7px;
+  border-left: 1px solid var(--ds-border-strong);
+  color: var(--ds-ink-muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+/* 使用文档：由绿色文字链接改为描边胶囊，与右侧图标按钮同一组视觉语言 */
+html #app .header-wrapper .header-link {
+  height: 30px;
+  padding: 0 12px;
+  margin-right: 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background-color var(--ds-ease), border-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .header-wrapper .header-link:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+  text-decoration: none;
+  opacity: 1;
+}
+
+html #app .header-wrapper .header-right {
+  gap: 2px;
+}
+
+html #app .header-wrapper .nav-sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--ds-border);
+}
+
+html #app .header-wrapper .nav-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-ink-secondary);
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .header-wrapper .nav-icon-btn svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+
+html #app .header-wrapper .nav-icon-btn--export {
+  width: auto;
+  min-width: 34px;
+  gap: 2px;
+  padding: 0 5px;
+}
+
+html #app .header-wrapper .nav-icon-btn--export .nav-caret {
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.2;
+}
+
+html #app .header-wrapper .nav-icon-btn:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .header-wrapper .nav-icon-btn:active {
+  transform: scale(0.96);
+}
+
+html #app .header-wrapper .nav-icon-btn--line-number.is-active,
+html #app .header-wrapper .nav-icon-btn--account.is-active,
+html #app .header-wrapper .nav-icon-btn--save.is-saving {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+
+html #app .header-wrapper .nav-icon-btn--clear:hover {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger);
+}
+
+/* 顶栏按钮提示气泡 */
+html #app .header-wrapper .nav-icon-btn[data-tip]::after {
+  top: calc(100% + 10px);
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #1b2330;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: var(--ds-shadow-pop);
+}
+
+html #app .header-wrapper .nav-icon-btn[data-tip]::before {
+  top: calc(100% + 4px);
+  border-bottom-color: #1b2330;
+}
+
+html[data-theme='dark'] #app .header-wrapper .nav-icon-btn[data-tip]::after {
+  background: #2c3644;
+}
+
+html[data-theme='dark'] #app .header-wrapper .nav-icon-btn[data-tip]::before {
+  border-bottom-color: #2c3644;
+}
+
+/* 暗色下品牌标原本为纯黑图形，反相后与深色顶栏对比足够 */
+html[data-theme='dark'] #app .header-wrapper .header-brand .brand-logo--light {
+  display: none;
+}
+
+html[data-theme='dark'] #app .header-wrapper .header-brand .brand-logo--dark {
+  display: block;
+}
+
+/* ==========================================================================
+   04 文件侧栏
+   ========================================================================== */
+html #app .index-page .file-sidebar {
+  width: 248px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-card);
+  color: var(--ds-ink-secondary);
+  overflow: hidden;
+}
+
+html #app .index-page .file-sidebar.is-collapsed {
+  width: 44px;
+}
+
+html #app .file-sidebar .sidebar-head {
+  height: 48px;
+  padding: 0 8px 0 6px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+html #app .file-sidebar .sidebar-tab {
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ds-ink-muted);
+  transition: color var(--ds-ease);
+}
+
+html #app .file-sidebar .sidebar-tab:hover {
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .sidebar-tab.is-active {
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+
+html #app .file-sidebar .sidebar-tab.is-active::after {
+  right: 12px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ds-accent);
+}
+
+html #app .file-sidebar .sidebar-collapse {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-muted);
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .sidebar-collapse:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .files-head {
+  padding: 12px 12px 8px 14px;
+}
+
+html #app .file-sidebar .files-count {
+  font-size: 12px;
+  color: var(--ds-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 新建文档：侧栏内唯一的主按钮，用实心品牌蓝承担视觉重心 */
+html #app .file-sidebar .files-new {
+  height: 28px;
+  padding: 0 10px;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.24);
+  transition: background-color var(--ds-ease), transform 120ms ease;
+}
+
+html #app .file-sidebar .files-new:hover {
+  border-color: transparent;
+  background: var(--ds-accent-hover);
+}
+
+html #app .file-sidebar .files-new:active {
+  transform: translateY(1px);
+}
+
+html #app .file-sidebar .files-list {
+  padding: 2px 8px 10px;
+}
+
+html #app .file-sidebar .file-item {
+  min-height: 36px;
+  padding: 0 4px 0 2px;
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .file-item:hover {
+  background: var(--ds-surface-hover);
+}
+
+html #app .file-sidebar .file-item.is-active {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-hover);
+}
+
+html #app .file-sidebar .file-item.is-confirming {
+  background: var(--ds-warning-soft);
+}
+
+html #app .file-sidebar .file-main {
+  height: 36px;
+  gap: 8px;
+  padding: 0 4px 0 8px;
+  font-size: 13px;
+}
+
+html #app .file-sidebar .file-main svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ds-ink-faint);
+}
+
+html #app .file-sidebar .file-item.is-active .file-main svg {
+  color: var(--ds-accent);
+}
+
+html #app .file-sidebar .file-item--cloud .file-main svg {
+  color: var(--ds-accent);
+}
+
+html #app .file-sidebar .file-icon-btn {
+  border-radius: 5px;
+  color: var(--ds-ink-muted);
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .file-icon-btn:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .file-rename {
+  height: 28px;
+  border: 1px solid var(--ds-accent);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: 0 0 0 3px var(--ds-accent-soft);
+}
+
+html #app .file-sidebar .file-confirm {  color: var(--ds-warning);
+}
+
+html #app .file-sidebar .file-text-btn {  color: var(--ds-accent);
+}
+
+html #app .file-sidebar .file-text-btn:hover {
+  background: var(--ds-surface-hover);
+}
+
+html #app .file-sidebar .file-text-btn.is-danger {
+  color: var(--ds-danger);
+}
+
+html #app .file-sidebar .files-cloud {
+  border-top: 1px solid var(--ds-border);
+}
+
+html #app .file-sidebar .files-cloud-head {
+  padding: 10px 10px 6px 14px;
+}
+
+html #app .file-sidebar .files-cloud-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-ink-secondary);
+}
+
+html #app .file-sidebar .files-cloud-title em {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-hover);
+}
+
+html #app .file-sidebar .files-cloud-refresh {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-ink-secondary);
+  font-size: 11px;
+  transition: background-color var(--ds-ease), border-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .files-cloud-refresh:hover:not(:disabled) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .files-cloud-refresh:disabled {
+  color: var(--ds-ink-faint);
+}
+
+html #app .file-sidebar .files-cloud-note,
+html #app .file-sidebar .files-tip {
+  color: var(--ds-ink-muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+html #app .file-sidebar .files-tip {
+  border-top-color: var(--ds-border);
+  padding: 10px 14px 12px;
+}
+
+html #app .file-sidebar .files-cloud-note.is-error {
+  color: var(--ds-danger);
+}
+
+html #app .file-sidebar .files-cloud-list {
+  padding: 0 8px 8px;
+}
+
+html #app .file-sidebar .outline-list {
+  padding: 8px;
+}
+
+html #app .file-sidebar .outline-item {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .outline-item:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .outline-item.is-active {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-hover);
+}
+
+html #app .file-sidebar .outline-empty {
+  color: var(--ds-ink-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+html #app .file-sidebar .sidebar-rail {
+  gap: 6px;
+  padding: 10px 0;
+}
+
+html #app .file-sidebar .rail-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--ds-ink-muted);
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app .file-sidebar .rail-btn:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+html #app .file-sidebar .rail-btn.is-active {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+}
+
+/* 侧栏滚动条：细，且与卡片底色融合 */
+html #app .file-sidebar .files-list,
+html #app .file-sidebar .files-cloud-list,
+html #app .file-sidebar .outline-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-border-strong) transparent;
+}
+
+html #app .file-sidebar .files-list::-webkit-scrollbar,
+html #app .file-sidebar .files-cloud-list::-webkit-scrollbar,
+html #app .file-sidebar .outline-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+html #app .file-sidebar .files-list::-webkit-scrollbar-thumb,
+html #app .file-sidebar .files-cloud-list::-webkit-scrollbar-thumb,
+html #app .file-sidebar .outline-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--ds-border-strong);
+  background-clip: padding-box;
+}
+
+/* ==========================================================================
+   05 编辑器卡片 · Vditor 变量
+   ========================================================================== */
+html #app #vditor {
+  --border-color: var(--ds-border);
+  --second-color: var(--ds-border-strong);
+  --panel-background-color: var(--ds-surface);
+  --toolbar-background-color: var(--ds-surface);
+  --toolbar-icon-color: var(--ds-toolbar-icon);
+  --toolbar-icon-hover-color: var(--ds-accent);
+  --toolbar-height: 46px;
+  --textarea-background-color: var(--ds-surface);
+  --textarea-text-color: var(--ds-ink);
+  --blockquote-color: var(--ds-ink-secondary);
+  color: var(--ds-ink);
+  background-color: var(--ds-surface);
+  border-color: var(--ds-border);
+}
+
+/* ==========================================================================
+   06 编辑器工具栏
+   ========================================================================== */
+html #app #vditor .vditor-toolbar {
+  height: 46px;
+  padding: 0 10px;
+  background-color: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+html #app #vditor .vditor-toolbar__divider {
+  margin: 12px 4px;
+  border-left-color: var(--ds-border);
+  background-color: var(--ds-border);
+}
+
+html #app #vditor .vditor-toolbar__item .vditor-tooltipped {
+  border-radius: 7px;
+  color: var(--ds-toolbar-icon);
+  transition: background-color var(--ds-ease), color var(--ds-ease);
+}
+
+html #app #vditor .vditor-toolbar__item .vditor-tooltipped:hover {
+  background-color: var(--ds-surface-hover);
+  color: var(--ds-accent);
+}
+
+html #app #vditor .vditor-toolbar__item .vditor-tooltipped.is-active,
+html #app #vditor .vditor-toolbar__item .vditor-tooltipped.yuque-ext-btn.is-active {
+  color: var(--ds-accent);
+  background-color: var(--ds-accent-soft);
+}
+
+/* 工具栏里的文字型按钮（“正文”下拉、B/I/S/U 等字号字形）统一跟随界面字体 */
+html #app #vditor .vditor-toolbar__item .yuque-toolbar-text {  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: inherit;
+}
+
+html #app #vditor .vditor-toolbar__item .yuque-letter {  font-size: 15px;
+}
+
+html #app #vditor .vditor-toolbar__item .yuque-a {  font-size: 17px;
+}
+
+html #app #vditor .vditor-toolbar__item .yuque-quote-mark {
+  color: var(--ds-ink);
+}
+
+/* 按钮提示气泡：与顶栏保持一致的圆角深色风格 */
+html #app #vditor .vditor-toolbar__item .vditor-tooltipped::after {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   07 源码区与预览区
+   ========================================================================== */
+html #app #vditor .vditor-content {
+  background-color: var(--ds-surface);
+}
+
+/* 源码区 */
+html #app #vditor .vditor-sv {
+  background-color: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* 预览区：微微下沉的纸面底色，与源码区形成“编辑 / 成稿”对比 */
+html #app #vditor .vditor-preview {
+  background-color: var(--ds-preview-bg);
+  border-left-color: var(--ds-border);
+}
+
+html #app #vditor .vditor-preview > .vditor-reset {
+  background-color: transparent !important;
+}
+
+html #app #vditor .vditor-ir,
+html #app #vditor .vditor-wysiwyg {
+  background-color: var(--ds-surface);
+}
+
+html #app #vditor .vditor-ir > .vditor-reset,
+html #app #vditor .vditor-wysiwyg > .vditor-reset {
+  background-color: transparent;
+}
+
+/* 空文档占位提示：保持与背景 4.5:1 以上对比度 */
+html #app .index-page #vditor .vditor-sv:empty::before,
+html #app .index-page #vditor .vditor-ir > .vditor-reset:empty::before,
+html #app .index-page #vditor .vditor-wysiwyg > .vditor-reset:empty::before {
+  color: #6b7889;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme='dark'] #app .index-page #vditor .vditor-sv:empty::before,
+html[data-theme='dark'] #app .index-page #vditor .vditor-ir > .vditor-reset:empty::before,
+html[data-theme='dark'] #app .index-page #vditor .vditor-wysiwyg > .vditor-reset:empty::before {
+  color: #8794a6;
+}
+
+/* 源码区行号栏：与卡片底色接近，弱化横线 */
+html #app #vditor .vditor-line-numbers {
+  background-color: var(--ds-surface-subtle);
+  border-right-color: var(--ds-border);
+}
+
+html #app #vditor .vditor-line-number {
+  color: var(--ds-ink-faint);
+}
+
+/* ==========================================================================
+   08 状态栏
+   ========================================================================== */
+html #app .index-page .status-bar {
+  height: 32px;
+  padding: 0 16px;
+  border-top: 0;
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font-size: 12px;
+}
+
+html #app .index-page .status-bar .status-left,
+html #app .index-page .status-bar .status-right {
+  gap: 10px;
+}
+
+html #app .index-page .status-bar .status-sep {
+  color: var(--ds-border-strong);
+}
+
+/* 保存状态用圆点表达：已保存为绿色，未保存为琥珀色 */
+html #app .index-page .status-bar .status-left .status-item:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-success);
+  font-weight: 500;
+}
+
+html #app .index-page .status-bar .status-left .status-item:first-child::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+html #app .index-page .status-bar .status-left .status-item--dirty:first-child {
+  color: var(--ds-warning);
+}
+
+html #app .index-page .status-bar .sync-scroll-label {
+  gap: 6px;
+  color: var(--ds-ink-muted);
+  font-size: 12px;
+}
+
+html #app .index-page .status-bar .sync-scroll-label input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  border-color: var(--ds-border-strong);
+  border-radius: 4px;
+  background-color: var(--ds-surface);
+}
+
+html #app .index-page .status-bar .sync-scroll-label input[type='checkbox']:checked {
+  border-color: var(--ds-accent);
+  background-color: var(--ds-accent);
+}
+
+/* ==========================================================================
+   09 编辑器下拉与全局消息（挂载在 body 或 #app 内，使用 :root 令牌）
+   ========================================================================== */
+.el-dropdown-menu {
+  padding: 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  box-shadow: var(--ds-shadow-pop);
+}
+
+.el-dropdown-menu__item {
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  line-height: 30px;
+}
+
+.el-dropdown-menu__item:hover {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink);
+}
+
+.el-message {
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border);
+  box-shadow: var(--ds-shadow-pop);
+}
+
+/* ==========================================================================
+   10 弹窗外壳（账号、WebDAV、图床、AI、DeepL 等共用 webdav-* 外壳类）
+   ========================================================================== */
+html #app .webdav-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 40px);
+  overflow: hidden;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-pop);
+}
+
+html #app .webdav-header,
+html #app .webdav-footer {
+  flex: none;
+}
+
+html #app .webdav-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+html #app .webdav-body .webdav-btn {
+  min-height: 36px;
+  transition: background-color var(--ds-ease), border-color var(--ds-ease), color var(--ds-ease);
+}
+
+/* 弹窗内按钮统一收敛到设计令牌，避免暗色下出现白底按钮与多种蓝 */
+html #app .webdav-dialog .account-strip,
+html #app .webdav-dialog .account-card {
+  border-color: var(--ds-border);
+  background: var(--ds-surface-subtle);
+}
+
+html #app .webdav-dialog .account-strip .account-strip-label,
+html #app .webdav-dialog .account-strip .account-user-name {
+  color: var(--ds-ink);
+}
+
+html #app .webdav-dialog .webdav-btn:not(.webdav-btn--primary) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+
+html #app .webdav-dialog .webdav-btn:not(.webdav-btn--primary):hover {
+  background: var(--ds-surface-hover);
+}
+
+html #app .webdav-dialog .account-strip .webdav-btn:not(.webdav-btn--primary) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface);
+  color: var(--ds-accent);
+}
+
+html #app .webdav-dialog .account-strip .webdav-btn:not(.webdav-btn--primary):hover {
+  background: var(--ds-accent-soft);
+}
+
+html #app .webdav-dialog .webdav-btn--primary {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+
+html #app .webdav-dialog .webdav-btn--primary:hover {
+  border-color: var(--ds-accent-hover);
+  background: var(--ds-accent-hover);
+}
+
+html #app .webdav-dialog .account-group__more {
+  color: var(--ds-accent);
+}
+
+/* ==========================================================================
+   11 暗色主题补充
+   ========================================================================== */
+/* 暗色下编辑器内的下拉面板本来就由 dark-theme.css 接管，这里只校正新卡片底色下的边界 */
+html[data-theme='dark'] #app #vditor .vditor-panel,
+html[data-theme='dark'] #app #vditor .vditor-hint {
+  border-color: var(--ds-border);
+  box-shadow: var(--ds-shadow-pop);
+}
+
+/* ==========================================================================
+   12 响应式
+   ========================================================================== */
+/* 中等宽度：收窄画布沟槽与侧栏 */
+@media (max-width: 1100px) {
+  html #app .index-page .file-sidebar {
+    width: 224px;
+  }
+}
+
+@media (max-width: 960px) {
+  html #app .index-page .editor-body {
+    gap: 8px;
+    padding: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* 侧栏以浮层出现时同样保持卡片形态，并让出画布边距 */
+  html #app .index-page .file-sidebar:not(.is-collapsed) {
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    box-shadow: var(--ds-shadow-pop);
+  }
+  html #app .index-page .status-bar {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  html #app .header-wrapper .header-inner {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  html #app .header-wrapper .header-brand .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+  html #app .header-wrapper .header-link {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  html #app .header-wrapper .nav-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  html #app .header-wrapper .nav-sep {
+    margin: 0 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  html #app .header-wrapper .header-inner {
+    padding: 0 6px;
+  }
+  html #app .header-wrapper .header-left {
+    flex: 0 0 auto;
+  }
+  html #app .header-wrapper .header-right {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  html #app .header-wrapper .header-right::-webkit-scrollbar {
+    display: none;
+  }
+  html #app .header-wrapper .header-right > * {
+    flex: 0 0 auto;
+  }
+  html #app .header-wrapper .nav-sep {
+    display: none;
+  }
+  /* 触屏环境无悬停，隐藏提示气泡避免被滚动容器裁切 */
+  html #app .header-wrapper .nav-icon-btn[data-tip]::after,
+  html #app .header-wrapper .nav-icon-btn[data-tip]::before {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  html #app .header-wrapper .header-inner {
+    padding: 0 4px;
+  }
+  html #app .header-wrapper .header-brand .brand-logo {
+    width: 26px;
+    height: 26px;
+  }
+  html #app .header-wrapper .nav-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  html #app .header-wrapper .nav-icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  html #app .header-wrapper .nav-icon-btn--export {
+    min-width: 28px;
+    gap: 1px;
+    padding: 0 3px;
+  }
+  html #app .header-wrapper .nav-icon-btn--export .nav-caret {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+  }
+}
+
+/* ==========================================================================
+   13 可访问性与动效
+   ========================================================================== */
+/* 键盘焦点统一可见，2px 轮廓满足 WCAG 2.2 可见性要求 */
+html #app button:focus-visible,
+html #app a:focus-visible,
+html #app input:focus-visible,
+html #app select:focus-visible,
+html #app textarea:focus-visible,
+html #app [role='button']:focus-visible,
+html #app [tabindex]:focus-visible {
+  outline: 2px solid var(--ds-accent) !important;
+  outline-offset: 2px;
+}
+
+/* 仅供读屏的隐藏文本（如页面主标题），不占据布局空间 */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html #app *,
+  html #app *::before,
+  html #app *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
