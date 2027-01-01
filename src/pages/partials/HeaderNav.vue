@@ -183,6 +183,18 @@
         <span class="nav-sep" aria-hidden="true"></span>
         <button
           type="button"
+          class="nav-icon-btn nav-icon-btn--knowledge"
+          data-tip="个人知识库"
+          aria-label="个人知识库"
+          @click="$emit('open-knowledge')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        </button>
+        <button
+          type="button"
           class="nav-icon-btn nav-icon-btn--ai-chat"
           data-tip="Gemini AI 聊天"
           aria-label="Gemini AI 聊天"

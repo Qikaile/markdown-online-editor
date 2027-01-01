@@ -17,6 +17,7 @@
       @theme-change="onThemeChange"
       @open-account="onOpenAccount"
       @open-gemini-chat="onOpenGeminiChat"
+      @open-knowledge="onOpenKnowledge"
     />
     <main class="editor-body">
       <FileSidebar
@@ -96,6 +97,13 @@
       @run-command="onVoiceRunCommand"
       @open-settings="cfAiDialogVisible = true"
     />
+    <KnowledgeDialog
+      :visible.sync="knowledgeVisible"
+      :current-title="knowledgeTitle"
+      :current-content="knowledgeContent"
+      @insert-text="onInsertKnowledgeText"
+      @open-login="loginDialogVisible = true"
+    />
     <SaveConfirmDialog
       :visible="savePromptVisible"
       :busy="savePromptBusy"
@@ -134,6 +142,7 @@ import LoginDialog from '@components/LoginDialog'
 import AiSuggestionsPanel from '@components/AiSuggestionsPanel'
 import ImageGenDialog from '@components/ImageGenDialog'
 import VoiceDialog from '@components/VoiceDialog'
+import KnowledgeDialog from '@components/KnowledgeDialog'
 import SaveConfirmDialog from '@components/SaveConfirmDialog'
 import { getAccountConfig, getAccountSession, syncLocalSettingsToCloud } from '@helper/accountSync'
 import { getPicgoConfig, insertImageWithPicgo } from '@helper/picgo'
@@ -252,6 +261,9 @@ export default {
       aiSuggestions: [],
       imageGenVisible: false,
       voiceDialogVisible: false,
+      knowledgeVisible: false,
+      knowledgeTitle: '',
+      knowledgeContent: '',
       accountSession: getAccountSession(),
       aiBusy: false,
       webdavStatus: '',
@@ -333,6 +345,7 @@ export default {
     AiSuggestionsPanel,
     ImageGenDialog,
     VoiceDialog,
+    KnowledgeDialog,
     SaveConfirmDialog
   },
 
@@ -1651,6 +1664,24 @@ export default {
     },
     onOpenGeminiChat() {
       this.geminiChatVisible = true
+    },
+    onOpenKnowledge() {
+      const doc = this.documents.find(item => item.id === this.activeDocId)
+      const content = String((this.vditor && this.vditor.getValue()) || '')
+      const heading = content
+        .trim()
+        .split(/\r?\n/)[0]
+        .replace(/^#+\s*/, '')
+        .trim()
+      this.knowledgeTitle = heading || (doc && doc.title) || ''
+      this.knowledgeContent = content
+      this.knowledgeVisible = true
+    },
+    onInsertKnowledgeText(text) {
+      const content = String(text || '').trim()
+      if (!content) return
+      this.appendToDocument(content)
+      this.$message({ type: 'success', message: '已插入文档末尾' })
     },
     onOpenGeminiSettings() {
       this.accountFocusSection = 'gemini'

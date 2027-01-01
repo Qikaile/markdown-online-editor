@@ -17,6 +17,11 @@
  *   POST /deepl/translate   DeepL 翻译代理（透传浏览器保存的 API Key，未带 Key 时用 DEEPL_API_KEY）
  *   POST /auth/email/send   发送邮箱登录验证码
  *   POST /auth/email/verify 校验验证码并签发会话
+ *   GET  /docs/list         已登录用户的知识库文档清单（存于 SETTINGS_KV）
+ *   POST /docs/save         将当前文章同步上传到 AI Search 内置存储并建索引
+ *   POST /docs/delete       删除知识库副本与清单，不影响坚果云原文
+ *   POST /docs/search       个人知识库混合检索（语义 + 关键词）
+ *   POST /docs/ask          基于检索片段的文档问答
  *
  * 合并部署时需把原接口 Worker 的 Secrets 与 KV/Email 绑定迁移到本 Worker，
  * 并绑定静态资源 ASSETS；可选变量 WEBDAV_ALLOW_HOSTS 限制 WebDAV 转发域名。
@@ -1059,6 +1064,256 @@ async function readJsonBody(request) {
   }
 }
 
+/* ---------- 个人知识库（坚果云原文 + AI Search 检索副本） ---------- */
+
+const DOCS_INDEX_PREFIX = 'docs:index:'
+const DOCS_MAX_BYTES = 10 * 1024 * 1024
+
+async function docsHexDigest(text, bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')))
+  return Array.from(new Uint8Array(digest))
+    .slice(0, bytes)
+    .map(item => item.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+async function docsUserHash(session) {
+  const sub = String((session && session.sub) || '')
+  return sub ? docsHexDigest(sub, 8) : ''
+}
+
+async function readDocsBody(request) {
+  const text = await request.text()
+  if (new TextEncoder().encode(text).length > DOCS_MAX_BYTES + 64 * 1024) {
+    return { error: json({ message: '请求内容超过 10 MiB 上限' }, 413) }
+  }
+  try {
+    return { body: text ? JSON.parse(text) : {} }
+  } catch (e) {
+    return { error: json({ message: '请求体不是有效的 JSON' }, 400) }
+  }
+}
+
+async function readDocsIndex(env, key) {
+  try {
+    const raw = await env.SETTINGS_KV.get(key)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch (e) {
+    return []
+  }
+}
+
+async function docsDeleteItem(binding, key) {
+  if (!binding || !binding.items) return
+  const items = binding.items
+  if (typeof items.delete === 'function') return items.delete(key)
+  if (typeof items.remove === 'function') return items.remove(key)
+  return null
+}
+
+async function docsUploadItem(binding, key, content, metadata) {
+  const blob = new Blob([String(content || '')], { type: 'text/markdown;charset=utf-8' })
+  const options = { metadata }
+  if (binding.items && typeof binding.items.uploadAndPoll === 'function') {
+    return binding.items.uploadAndPoll(key, blob, options)
+  }
+  if (binding.items && typeof binding.items.upload === 'function') {
+    return binding.items.upload(key, blob, options)
+  }
+  throw new Error('AI Search 绑定不支持文件上传')
+}
+
+async function docsSearchChunks(binding, query, userHash, topK) {
+  const common = {
+    query,
+    retrieval: {
+      retrieval_type: 'hybrid',
+      match_threshold: 0.3,
+      max_num_results: 50
+    }
+  }
+  let result
+  try {
+    result = await binding.search(
+      Object.assign({}, common, {
+        retrieval: Object.assign({}, common.retrieval, { filters: { user: { eq: userHash } } })
+      })
+    )
+  } catch (e) {
+    // 部分实例元数据过滤语法不同，检索后仍会在服务端按 user 严格过滤
+    result = await binding.search(common)
+  }
+  const chunks = Array.isArray(result && result.chunks) ? result.chunks : []
+  return chunks
+    .filter(item => {
+      const meta = item && item.item && item.item.metadata
+      return meta && String(meta.user || '') === userHash
+    })
+    .slice(0, topK)
+    .map(item => ({
+      id: String(item.id || ''),
+      text: String(item.text || ''),
+      score: Number(item.score || 0),
+      title: String((item.item && item.item.metadata && item.item.metadata.title) || ''),
+      key: String((item.item && item.item.key) || '')
+    }))
+}
+
+async function handleDocsRoute(request, env, url) {
+  const session = await currentSession(request, env)
+  if (!session) {
+    return authJson(request, env, { message: '请先登录（GitHub 或邮箱验证码）后使用知识库' }, 401)
+  }
+  if (!env.DOCS_SEARCH) {
+    return authJson(request, env, { message: 'Worker 未绑定 DOCS_SEARCH（AI Search）' }, 500)
+  }
+  if (!env.SETTINGS_KV) {
+    return authJson(request, env, { message: 'Worker 未绑定 SETTINGS_KV' }, 500)
+  }
+  const userHash = await docsUserHash(session)
+  if (!userHash) return authJson(request, env, { message: '登录会话缺少用户标识' }, 401)
+  const indexPath = DOCS_INDEX_PREFIX + userHash
+  const path = url.pathname
+
+  if (request.method === 'GET' && path === '/docs/list') {
+    const list = await readDocsIndex(env, indexPath)
+    return authJson(request, env, {
+      ok: true,
+      documents: list.map(item => ({
+        id: item.id,
+        title: item.title,
+        updatedAt: item.updatedAt,
+        size: item.size || 0,
+        source: 'jianguoyun'
+      }))
+    })
+  }
+
+  if (request.method === 'POST' && path === '/docs/save') {
+    const parsed = await readDocsBody(request)
+    if (parsed.error) return parsed.error
+    const body = parsed.body || {}
+    const title = String(body.title || '')
+      .trim()
+      .split(/\r?\n/)[0]
+      .replace(/^#+\s*/, '')
+      .slice(0, 120)
+    const content = String(body.content || '')
+    if (!title) return authJson(request, env, { message: '文档标题不能为空' }, 400)
+    if (!content.trim()) return authJson(request, env, { message: '文档正文不能为空' }, 400)
+    const size = new TextEncoder().encode(content).length
+    if (size > DOCS_MAX_BYTES) {
+      return authJson(request, env, { message: '单篇文档不能超过 10 MiB' }, 413)
+    }
+    const docId = await docsHexDigest(`${userHash}|${title}`, 8)
+    const key = `u/${userHash}/${docId}.md`
+    try {
+      await docsDeleteItem(env.DOCS_SEARCH, key)
+    } catch (e) {
+      // 首次存入时条目不存在，忽略删除失败，由后续上传反馈真实错误
+    }
+    try {
+      await docsUploadItem(env.DOCS_SEARCH, key, content, { user: userHash, title })
+    } catch (e) {
+      return authJson(request, env, { message: '写入 AI Search 失败：' + (e && e.message ? e.message : '未知错误') }, 502)
+    }
+    const updatedAt = new Date().toISOString()
+    const list = await readDocsIndex(env, indexPath)
+    const next = list
+      .filter(item => item && item.id !== docId)
+      .concat([{ id: docId, title, key, updatedAt, size, source: 'jianguoyun' }])
+      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+      .slice(0, 500)
+    await env.SETTINGS_KV.put(indexPath, JSON.stringify(next))
+    return authJson(request, env, {
+      ok: true,
+      id: docId,
+      title,
+      updatedAt,
+      size,
+      message: '已同步到知识库，坚果云原文不变'
+    })
+  }
+
+  if (request.method === 'POST' && path === '/docs/delete') {
+    const parsed = await readDocsBody(request)
+    if (parsed.error) return parsed.error
+    const id = String((parsed.body || {}).id || '')
+    if (!/^[a-f0-9]{16}$/.test(id)) {
+      return authJson(request, env, { message: '文档 ID 无效' }, 400)
+    }
+    const key = `u/${userHash}/${id}.md`
+    try {
+      await docsDeleteItem(env.DOCS_SEARCH, key)
+    } catch (e) {
+      // 条目可能已被删除，仍继续清理 KV 清单
+    }
+    const list = await readDocsIndex(env, indexPath)
+    const next = list.filter(item => item && item.id !== id)
+    if (next.length) await env.SETTINGS_KV.put(indexPath, JSON.stringify(next))
+    else await env.SETTINGS_KV.delete(indexPath)
+    return authJson(request, env, {
+      ok: true,
+      message: '已删除知识库副本，坚果云原文未受影响'
+    })
+  }
+
+  if (request.method === 'POST' && (path === '/docs/search' || path === '/docs/ask')) {
+    const parsed = await readDocsBody(request)
+    if (parsed.error) return parsed.error
+    const body = parsed.body || {}
+    const query = String(body.query || '').trim()
+    if (!query) return authJson(request, env, { message: '请输入检索内容' }, 400)
+    if (query.length > 500) return authJson(request, env, { message: '检索内容过长' }, 400)
+    const topK = Math.max(1, Math.min(20, Number(body.topK) || (path === '/docs/ask' ? 5 : 8)))
+    let chunks
+    try {
+      chunks = await docsSearchChunks(env.DOCS_SEARCH, query, userHash, topK)
+    } catch (e) {
+      return authJson(request, env, { message: '知识库检索失败：' + (e && e.message ? e.message : '未知错误') }, 502)
+    }
+    if (path === '/docs/search') {
+      return authJson(request, env, { ok: true, query, chunks })
+    }
+    if (!chunks.length) {
+      return authJson(request, env, {
+        ok: true,
+        answer: '知识库中暂未找到与这个问题相关的内容。请先存入对应文档，或换一种问法。',
+        sources: []
+      })
+    }
+    const context = chunks
+      .map((item, index) => `[${index + 1}] ${item.title || '未命名文档'}\n${item.text}`)
+      .join('\n\n')
+    const aiRes = await runAiTextRoute(
+      {
+        task: 'chat',
+        prefer: 'workers',
+        system:
+          '你是用户的个人文档助手。只根据下面提供的文档片段回答问题，不要编造片段中没有的信息。回答末尾用 [1]、[2] 标注引用的片段编号。',
+        prompt: `文档片段：\n${context}\n\n问题：${query}`
+      },
+      env
+    )
+    let aiData
+    try {
+      aiData = await aiRes.json()
+    } catch (e) {
+      return authJson(request, env, { message: '知识库问答生成失败' }, 502)
+    }
+    return authJson(request, env, {
+      ok: true,
+      answer: String((aiData && aiData.text) || '暂时无法生成回答，请稍后重试。'),
+      sources: chunks.map((item, index) => ({ index: index + 1, title: item.title, score: item.score })),
+      provider: aiData && aiData.provider,
+      model: aiData && aiData.model
+    })
+  }
+
+  return authJson(request, env, { message: '不支持的知识库路径或方法' }, 404)
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -1066,7 +1321,7 @@ export default {
       return handleWebDavProxy(request, env)
     }
 
-    const isAuthRoute = /^\/(auth|settings)(\/|$)/.test(url.pathname)
+    const isAuthRoute = /^\/(auth|settings|docs)(\/|$)/.test(url.pathname)
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -1080,6 +1335,7 @@ export default {
         service: 'markdown-online-editor-worker',
         webdavProxy: true,
         staticAssets: !!env.ASSETS,
+        aiSearch: !!env.DOCS_SEARCH,
         repoConfigured: !!(env.GITHUB_TOKEN && env.GITHUB_REPO),
         aiConfigured: !!(env.CF_ACCOUNT_ID && env.CF_API_TOKEN),
         accountConfigured: !!(
@@ -1102,6 +1358,10 @@ export default {
           asr: AI_DEFAULT_MODELS.asr
         }
       })
+    }
+
+    if (url.pathname === '/docs' || url.pathname.startsWith('/docs/')) {
+      return handleDocsRoute(request, env, url)
     }
 
     // ---------- GitHub OAuth 登录 ----------
@@ -1630,7 +1890,7 @@ export default {
     }
 
     // 静态站点资源与 SPA 路由回退（仅绑定 ASSETS 且非 API 路径时生效）
-    const isApiPath = /^\/(upload|raw|tinypng|ai|gemini|deepl|auth|settings|health|webdav-proxy)(\/|$)/.test(
+    const isApiPath = /^\/(upload|raw|tinypng|ai|gemini|deepl|auth|settings|docs|health|webdav-proxy)(\/|$)/.test(
       url.pathname
     )
     if (!isApiPath && ['GET', 'HEAD'].includes(request.method) && env && env.ASSETS) {

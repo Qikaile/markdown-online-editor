@@ -229,7 +229,7 @@ export function verifyEmailCode(config, email, code) {
   })
 }
 
-async function requestAuth(config, path, options) {
+export async function requestAuth(config, path, options) {
   const base = resolveWorkerBase(config)
   if (!/^https?:\/\/[^\s/]+/i.test(base)) throw new Error('请先填写有效的云端 Worker 地址')
   const session = getAccountSession()
