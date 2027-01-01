@@ -157,7 +157,7 @@ $$
 })
 ```
 
-### 2.高效绘制[流程图](https://github.com/knsv/mermaid#flowchart)
+### 2.高效绘制[流程图](https://github.com/mermaid-js/mermaid#flowchart)
 
 ```mermaid
 graph TD;
@@ -167,7 +167,7 @@ graph TD;
   C-->D;
 ```
 
-### 3.高效绘制[序列图](https://github.com/knsv/mermaid#sequence-diagram)
+### 3.高效绘制[序列图](https://github.com/mermaid-js/mermaid#sequence-diagram)
 
 ```mermaid
 sequenceDiagram
@@ -183,7 +183,7 @@ sequenceDiagram
   Bob-->John: Jolly good!
 ```
 
-### 4.高效绘制[甘特图](https://github.com/knsv/mermaid#gantt-diagram)
+### 4.高效绘制[甘特图](https://github.com/mermaid-js/mermaid#gantt-diagram)
 
 > **甘特图**内在思想简单。基本是一条线条图，横轴表示时间，纵轴表示活动（项目），线条表示在整个期间上计划和实际的活动完成情况。它直观地表明任务计划在什么时候进行，及实际进展与计划要求的对比。
 
