@@ -13,10 +13,6 @@
         </p>
 
         <template v-else>
-          <p class="kb-notice">
-            知识库是坚果云原文的检索副本。点「存入当前文章」后即可语义搜索，坚果云里的原文不受影响。
-          </p>
-
           <div class="kb-tabs" role="tablist">
             <button
               type="button"
@@ -107,21 +103,33 @@
 
           <div v-else-if="tab === 'search'" class="kb-panel">
             <div class="kb-query-row">
-              <input
-                v-model.trim="searchQuery"
-                type="text"
-                class="kb-input"
-                placeholder="输入问题或关键词，例如：大件运输方案的关键要求"
-                @keyup.enter="runSearch"
-              />
-              <button
-                type="button"
-                class="webdav-btn webdav-btn--primary"
-                :disabled="busy || !searchQuery"
-                @click="runSearch"
-              >
-                {{ busy ? '搜索中…' : '搜索' }}
-              </button>
+              <div class="kb-search-group">
+                <input
+                  v-model.trim="searchQuery"
+                  type="text"
+                  class="kb-input"
+                  placeholder="输入问题或关键词"
+                  @keyup.enter="runSearch"
+                />
+                <button
+                  type="button"
+                  class="kb-search-btn"
+                  :disabled="busy || !searchQuery"
+                  @click="runSearch"
+                >
+                  {{ busy ? '搜索中…' : '搜索文档' }}
+                </button>
+              </div>
+              <div v-if="chunks.length || searchQuery" class="kb-clear-row">
+                <button
+                  type="button"
+                  class="kb-link"
+                  :disabled="searchBusy"
+                  @click="clearSearch"
+                >
+                  清除结果
+                </button>
+              </div>
             </div>
             <div v-if="!chunks.length && !searchBusy" class="kb-empty">
               输入关键词后，会返回最相关的文档片段。
@@ -142,21 +150,23 @@
 
           <div v-else class="kb-panel">
             <div class="kb-query-row">
-              <input
-                v-model.trim="askQuery"
-                type="text"
-                class="kb-input"
-                placeholder="针对知识库里的文档提问"
-                @keyup.enter="runAsk"
-              />
-              <button
-                type="button"
-                class="webdav-btn webdav-btn--primary"
-                :disabled="busy || !askQuery"
-                @click="runAsk"
-              >
-                {{ busy ? '思考中…' : '提问' }}
-              </button>
+              <div class="kb-search-group">
+                <input
+                  v-model.trim="askQuery"
+                  type="text"
+                  class="kb-input"
+                  placeholder="针对知识库里的文档提问"
+                  @keyup.enter="runAsk"
+                />
+                <button
+                  type="button"
+                  class="kb-search-btn"
+                  :disabled="busy || !askQuery"
+                  @click="runAsk"
+                >
+                  {{ busy ? '思考中…' : '提问' }}
+                </button>
+              </div>
             </div>
             <div v-if="!answer && !askBusy" class="kb-empty">
               回答只依据知识库中已存入的文档，并标注引用来源。
@@ -348,6 +358,11 @@ export default {
         this.searchBusy = false
       }
     },
+    clearSearch() {
+      this.searchQuery = ''
+      this.chunks = []
+      this.message = ''
+    },
     async runAsk() {
       if (!this.askQuery) return
       this.askBusy = true
@@ -379,16 +394,7 @@ export default {
 
 .kb-dialog {
   max-width: 720px;
-}
-
-.kb-notice {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border-radius: 4px;
-  background: #eff6ff;
-  color: #1e40af;
-  font-size: 12px;
-  line-height: 1.6;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
 }
 
 .kb-tabs {
@@ -405,6 +411,7 @@ export default {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: #64748b;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
   font-size: 13px;
   cursor: pointer;
 
@@ -419,33 +426,104 @@ export default {
   }
 }
 
-.kb-toolbar,
-.kb-query-row {
+.kb-toolbar {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+html #app .webdav-dialog.kb-dialog .kb-toolbar .webdav-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+html #app .webdav-dialog.kb-dialog .kb-toolbar .webdav-btn--primary {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
+  }
+}
+
+html #app .webdav-dialog.kb-dialog .kb-toolbar .webdav-btn:not(.webdav-btn--primary) {
+  border: 1px solid #cbd2da;
+  background: #ffffff;
+  color: #4c5869;
+
+  &:hover:not(:disabled) {
+    background: #f6f8fa;
+    color: #18212f;
+  }
 }
 
 .kb-query-row {
   margin-bottom: 12px;
 }
 
+.kb-search-group {
+  display: flex;
+  align-items: stretch;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid #cbd2da;
+  border-radius: 8px;
+  background: #ffffff;
+  transition: border-color 0.16s ease;
+
+  &:focus-within {
+    border-color: #2563eb;
+  }
+}
+
 .kb-input {
   flex: 1;
   min-width: 0;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid #d7dbe0;
-  border-radius: 4px;
-  background: #ffffff;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #1f2937;
-  font-size: 13px;
-  font-family: inherit;
+  font-size: 14px;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
   outline: none;
+}
 
-  &:focus {
-    border-color: #2563eb;
+.kb-search-btn {
+  flex: 0 0 auto;
+  min-width: 96px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  font-family: 'Times New Roman', 'Noto Serif SC', serif;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
   }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.kb-clear-row {
+  margin-top: 6px;
+  text-align: right;
 }
 
 .kb-list,
@@ -617,11 +695,6 @@ export default {
 }
 
 html[data-theme='dark'] {
-  .kb-notice {
-    background: #1c2b44;
-    color: #b8d4ff;
-  }
-
   .kb-tabs {
     border-bottom-color: #3a4048;
   }
@@ -639,13 +712,55 @@ html[data-theme='dark'] {
     }
   }
 
-  .kb-input,
   .kb-item,
   .kb-result,
   .kb-answer-box {
     border-color: #3a4048;
     background: #1e212a;
     color: #e3e6ea;
+  }
+
+  .kb-search-group {
+    border-color: #3a4048;
+    background: #1e212a;
+
+    &:focus-within {
+      border-color: #8ab4f8;
+    }
+
+    .kb-input {
+      color: #e3e6ea;
+    }
+  }
+
+  .kb-search-btn {
+    background: #3b6ed6;
+
+    &:hover:not(:disabled) {
+      background: #4a7cf6;
+    }
+  }
+
+  #app .webdav-dialog.kb-dialog .kb-toolbar .webdav-btn--primary {
+    border-color: #3b6ed6;
+    background: #3b6ed6;
+    color: #0d1b33;
+
+    &:hover:not(:disabled) {
+      border-color: #4a7cf6;
+      background: #4a7cf6;
+    }
+  }
+
+  #app .webdav-dialog.kb-dialog .kb-toolbar .webdav-btn:not(.webdav-btn--primary) {
+    border-color: #3a4048;
+    background: #1e212a;
+    color: #a8b3c2;
+
+    &:hover:not(:disabled) {
+      background: #262a32;
+      color: #e3e6ea;
+    }
   }
 
   .kb-item-title,

@@ -164,24 +164,24 @@ html #app .header-wrapper .header-brand .brand-subtitle {
   line-height: inherit;
 }
 
-/* 使用文档：由绿色文字链接改为描边胶囊，与右侧图标按钮同一组视觉语言 */
+/* 使用文档：纯文字链接，不设描边与底色 */
 html #app .header-wrapper .header-link {
-  height: 30px;
-  padding: 0 12px;
-  margin-right: 6px;
-  border: 1px solid var(--ds-border);
-  border-radius: 999px;
+  height: 32px;
+  padding: 0 8px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ds-ink-secondary);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
-  transition: background-color var(--ds-ease), border-color var(--ds-ease), color var(--ds-ease);
+  transition: color var(--ds-ease);
 }
 
 html #app .header-wrapper .header-link:hover {
-  border-color: var(--ds-border-strong);
-  background: var(--ds-surface-hover);
-  color: var(--ds-ink);
+  background: transparent;
+  color: var(--ds-accent);
   text-decoration: none;
   opacity: 1;
 }
