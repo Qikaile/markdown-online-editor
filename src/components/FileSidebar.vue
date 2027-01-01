@@ -169,55 +169,146 @@
               云端文档
               <em v-if="cloudDocuments.length">{{ cloudDocuments.length }}</em>
             </span>
-            <button
-              type="button"
-              class="files-cloud-refresh"
-              :disabled="cloudLoading || !cloudConfigured"
-              :title="cloudConfigured ? '重新读取云端文件夹' : '请先在顶部云朵按钮配置 WebDAV'"
-              @click="$emit('refresh-cloud')"
-            >
-              {{ cloudLoading ? '读取中…' : '刷新' }}
-            </button>
+            <div class="files-cloud-actions">
+              <button
+                type="button"
+                class="files-cloud-btn"
+                :disabled="cloudLoading || !cloudConfigured || cloudFolderBusy"
+                title="在当前选中的文件夹中新建文档"
+                @click="$emit('create-cloud-doc')"
+              >
+                +文档
+              </button>
+              <button
+                type="button"
+                class="files-cloud-btn"
+                :disabled="cloudLoading || !cloudConfigured || cloudFolderBusy"
+                title="在当前选中的文件夹中新建子文件夹"
+                @click="startCreateFolder"
+              >
+                +文件夹
+              </button>
+              <button
+                type="button"
+                class="files-cloud-refresh"
+                :disabled="cloudLoading || !cloudConfigured"
+                :title="cloudConfigured ? '重新读取云端文件夹' : '请先在顶部云朵按钮配置 WebDAV'"
+                @click="$emit('refresh-cloud')"
+              >
+                刷新
+              </button>
+            </div>
           </div>
           <p v-if="cloudError" class="files-cloud-note is-error">{{ cloudError }}</p>
           <p v-else-if="!cloudConfigured" class="files-cloud-note">
-            配置 WebDAV 后可在这里查看云盘文件夹内的文档
+            配置 WebDAV 后可在这里按文件夹浏览云端文档
           </p>
-          <p v-else-if="cloudLoading && !cloudDocuments.length" class="files-cloud-note">
-            正在读取云端文件夹…
+          <p v-else-if="cloudLoading && !cloudTree" class="files-cloud-note">
+            正在读取云端目录…
           </p>
-          <p v-else-if="!cloudDocuments.length" class="files-cloud-note">
-            云端文件夹暂无 Markdown 文档
+          <p v-else-if="cloudTree && !cloudTree.children.length && !creatingFolderIn" class="files-cloud-note">
+            云端目录为空，可点「+文件夹」新建分类
           </p>
-          <ul v-else class="files-cloud-list">
+          <ul v-else-if="cloudTree" class="files-cloud-list">
             <li
-              v-for="doc in cloudDocuments"
-              :key="doc.filePath"
+              v-for="row in cloudRows"
+              :key="row.key"
               class="file-item file-item--cloud"
-              :class="{ 'is-active': doc.title === activeCloudTitle }"
-              :title="doc.filePath"
+              :class="{
+                'is-active': row.kind === 'file' && isActiveCloudFile(row),
+                'is-selected-dir': row.kind === 'folder' && row.dir === activeCloudDir,
+                'is-input': row.kind === 'new-folder'
+              }"
+              :style="{ paddingLeft: 2 + row.level * 14 + 'px' }"
             >
-              <button type="button" class="file-main" @click="$emit('open-cloud', doc)">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.7"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+              <template v-if="row.kind === 'new-folder'">
+                <input
+                  ref="folderInput"
+                  v-model="newFolderName"
+                  class="file-rename"
+                  maxlength="60"
+                  placeholder="文件夹名称，回车确认"
+                  aria-label="新建文件夹名称"
+                  @keydown.enter.prevent="commitCreateFolder"
+                  @keydown.esc.prevent="cancelCreateFolder"
+                  @blur="commitCreateFolder"
+                />
+              </template>
+              <template v-else-if="row.kind === 'folder'">
+                <button
+                  type="button"
+                  class="cloud-chevron"
+                  :aria-label="row.expanded ? '收起文件夹' : '展开文件夹'"
+                  @click.stop="toggleFolder(row.dir)"
                 >
-                  <path
-                    d="M7 18a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.7-1.54A3.75 3.75 0 0 1 17 18H7Z"
-                  />
-                </svg>
-                <span class="file-title">{{ doc.title }}</span>
-              </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    :class="{ 'is-open': row.expanded }"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="file-main"
+                  :title="row.dir"
+                  @click="selectFolder(row.dir)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    class="cloud-folder-icon"
+                  >
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                  </svg>
+                  <span class="file-title">{{ row.name }}</span>
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  type="button"
+                  class="file-main"
+                  :title="row.filePath"
+                  @click="$emit('open-cloud', row)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M7 18a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.7-1.54A3.75 3.75 0 0 1 17 18H7Z"
+                    />
+                  </svg>
+                  <span class="file-title">{{ row.title }}</span>
+                </button>
+              </template>
             </li>
           </ul>
+          <p v-if="creatingFolderIn && !cloudError" class="files-cloud-note">
+            将在「{{ folderDisplayName(creatingFolderIn) }}」中新建子文件夹
+          </p>
+          <p v-if="cloudTree && cloudTree.truncated" class="files-cloud-note">
+            目录层级或数量较多，仅显示前 4 层、60 个文件夹；可在 WebDAV 设置中调整远程文件夹缩小范围。
+          </p>
         </div>
         <p class="files-tip">
-          双击文档名可重命名。文档保存在当前浏览器，可在顶部云朵按钮配置 WebDAV 同步到云端。
+          双击文档名可重命名。云端文档按坚果云目录树展示，新建文档会保存到当前选中的文件夹。
         </p>
       </div>
 
@@ -345,6 +436,10 @@ export default {
       type: Array,
       default: () => []
     },
+    cloudTree: {
+      type: Object,
+      default: null
+    },
     cloudLoading: {
       type: Boolean,
       default: false
@@ -357,7 +452,19 @@ export default {
       type: Boolean,
       default: false
     },
+    cloudFolderBusy: {
+      type: Boolean,
+      default: false
+    },
     activeCloudTitle: {
+      type: String,
+      default: ''
+    },
+    activeCloudDir: {
+      type: String,
+      default: ''
+    },
+    activeCloudDocDir: {
       type: String,
       default: ''
     }
@@ -375,7 +482,58 @@ export default {
       collapsed,
       editingId: '',
       draftTitle: '',
-      confirmDeleteId: ''
+      confirmDeleteId: '',
+      expandedDirs: {},
+      creatingFolderIn: null,
+      newFolderName: ''
+    }
+  },
+
+  computed: {
+    defaultExpandedDirs() {
+      const root = this.cloudTree
+      if (!root) return []
+      const dirs = []
+      const walk = (node, depth) => {
+        dirs.push(this.dirKey(node.dir))
+        if (depth >= 2) return
+        ;(node.children || [])
+          .filter(child => child.type === 'folder')
+          .forEach(child => walk(child, depth + 1))
+      }
+      walk(root, 0)
+      return dirs
+    },
+    cloudRows() {
+      const root = this.cloudTree
+      if (!root) return []
+      const rows = []
+      const walk = (node, level) => {
+        const expanded = this.isFolderExpanded(node.dir)
+        rows.push({
+          key: `folder:${node.dir || 'root'}`,
+          kind: 'folder',
+          name: node.name,
+          dir: node.dir,
+          level,
+          expanded
+        })
+        if (!expanded) return
+        ;(node.children || []).forEach(child => {
+          if (child.type === 'folder') walk(child, level + 1)
+          else
+            rows.push({
+              key: `file:${child.filePath}`,
+              ...child,
+              level: level + 1
+            })
+        })
+        if (this.creatingFolderIn === node.dir) {
+          rows.push({ key: 'new-folder', kind: 'new-folder', level: level + 1 })
+        }
+      }
+      walk(root, 0)
+      return rows
     }
   },
 
@@ -389,10 +547,97 @@ export default {
     },
     renameTarget(target) {
       if (target && target.id) this.startRenameById(target.id)
+    },
+    cloudTree(value, old) {
+      this.creatingFolderIn = null
+      this.newFolderName = ''
+      if (!value || !old || value.dir !== old.dir) this.expandedDirs = {}
+      if (this.activeCloudDir) this.revealDir(this.activeCloudDir)
+    },
+    activeCloudDir(dir) {
+      if (dir) this.revealDir(dir)
     }
   },
 
   methods: {
+    dirKey(dir) {
+      return dir || '__root__'
+    },
+    isFolderExpanded(dir) {
+      const key = this.dirKey(dir)
+      if (Object.prototype.hasOwnProperty.call(this.expandedDirs, key)) {
+        return !!this.expandedDirs[key]
+      }
+      return this.defaultExpandedDirs.includes(key)
+    },
+    toggleFolder(dir) {
+      this.$set(this.expandedDirs, this.dirKey(dir), !this.isFolderExpanded(dir))
+    },
+    revealDir(dir) {
+      const findPath = (node, trail) => {
+        if (!node) return null
+        const next = trail.concat(node.dir)
+        if (node.dir === dir) return next
+        for (const child of node.children || []) {
+          if (child.type === 'folder') {
+            const hit = findPath(child, next)
+            if (hit) return hit
+          }
+        }
+        return null
+      }
+      const paths = findPath(this.cloudTree, [])
+      if (paths) paths.forEach(item => this.$set(this.expandedDirs, this.dirKey(item), true))
+    },
+    selectFolder(dir) {
+      this.activeCloudDir = dir
+      this.$set(this.expandedDirs, this.dirKey(dir), true)
+      this.$emit('select-cloud-dir', dir)
+    },
+    folderDisplayName(dir) {
+      const find = node => {
+        if (!node) return ''
+        if (node.dir === dir) return node.name
+        for (const child of node.children || []) {
+          if (child.type === 'folder') {
+            const hit = find(child)
+            if (hit) return hit
+          }
+        }
+        return ''
+      }
+      return find(this.cloudTree) || '云端根目录'
+    },
+    isActiveCloudFile(row) {
+      return row.title === this.activeCloudTitle && row.dir === this.activeCloudDocDir
+    },
+    startCreateFolder() {
+      if (!this.cloudConfigured || !this.cloudTree) return
+      const target = this.activeCloudDir || this.cloudTree.dir
+      this.creatingFolderIn = target
+      this.newFolderName = ''
+      this.$set(this.expandedDirs, this.dirKey(target), true)
+      this.$nextTick(() => {
+        const ref = this.$refs.folderInput
+        const input = Array.isArray(ref) ? ref[0] : ref
+        if (input) input.focus()
+      })
+    },
+    cancelCreateFolder() {
+      this.creatingFolderIn = null
+      this.newFolderName = ''
+    },
+    commitCreateFolder() {
+      if (this.creatingFolderIn === null) return
+      const name = String(this.newFolderName || '').trim()
+      const dir = this.creatingFolderIn
+      if (!name) {
+        this.cancelCreateFolder()
+        return
+      }
+      this.cancelCreateFolder()
+      this.$emit('create-cloud-folder', { dir, name })
+    },
     switchTab(value) {
       if (this.tab !== value) this.$emit('update:tab', value)
     },
@@ -829,6 +1074,33 @@ export default {
     }
   }
 
+  .files-cloud-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .files-cloud-btn {
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid #d7dbe0;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #2468d6;
+    font-size: 10px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: #2468d6;
+      background: #f0f6ff;
+    }
+
+    &:disabled {
+      color: #a3adbd;
+      cursor: not-allowed;
+    }
+  }
+
   .files-cloud-list {
     flex: 1;
     min-height: 0;
@@ -838,8 +1110,51 @@ export default {
     list-style: none;
   }
 
+  .file-item--cloud {
+    gap: 0;
+
+    &.is-selected-dir {
+      background: #eef4ff;
+    }
+
+    &.is-input {
+      background: transparent;
+    }
+  }
+
   .file-item--cloud .file-main svg {
     color: #2468d6;
+  }
+
+  .cloud-folder-icon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    color: #d99b26;
+  }
+
+  .cloud-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #8b95a5;
+    cursor: pointer;
+
+    svg {
+      width: 12px;
+      height: 12px;
+      transition: transform 0.15s ease;
+
+      &.is-open {
+        transform: rotate(90deg);
+      }
+    }
   }
 
   .outline-list {

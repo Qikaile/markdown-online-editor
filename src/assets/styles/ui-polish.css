@@ -425,6 +425,29 @@ html #app .file-sidebar .file-item--cloud .file-main svg {
   color: var(--ds-accent);
 }
 
+html #app .file-sidebar .file-item--cloud.is-selected-dir {
+  background: var(--ds-accent-soft);
+}
+
+html #app .file-sidebar .file-item--cloud .cloud-folder-icon {
+  color: #d99b26;
+}
+
+html #app .file-sidebar .file-item--cloud .cloud-chevron {
+  color: var(--ds-ink-faint);
+}
+
+html #app .file-sidebar .files-cloud-btn {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface);
+  color: var(--ds-accent);
+}
+
+html #app .file-sidebar .files-cloud-btn:hover:not(:disabled) {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+
 html #app .file-sidebar .file-icon-btn {
   border-radius: 5px;
   color: var(--ds-ink-muted);

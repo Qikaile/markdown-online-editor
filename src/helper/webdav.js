@@ -130,10 +130,22 @@ export function getSyncedHash(docId) {
   return entry.hash ? String(entry.hash) : ''
 }
 
-export function setSyncedTitle(docId, title, hash) {
+/* 已同步文档所在的云端目录（相对虚拟根目录，不含结尾斜杠）；旧记录没有该字段，视为默认远程文件夹 */
+export function getSyncedDir(docId) {
+  if (!docId) return ''
+  const map = readSyncedMap()
+  const entry = map[docId]
+  if (!entry || typeof entry === 'string') return ''
+  return entry.dir ? String(entry.dir) : ''
+}
+
+export function setSyncedTitle(docId, title, hash, dir) {
   if (!docId || !title) return
   const map = readSyncedMap()
-  map[docId] = { title: String(title), hash: hash || '' }
+  const entry = map[docId] && typeof map[docId] === 'object' ? map[docId] : {}
+  if (dir) entry.dir = String(dir).trim().replace(/^\/+|\/+$/g, '')
+  else delete entry.dir
+  map[docId] = { ...entry, title: String(title), hash: hash || '' }
   writeSyncedMap(map)
 }
 
@@ -223,7 +235,12 @@ export function resolveVirtualDir(config) {
   return toVirtualDir(config, dir)
 }
 
-export function buildDocRemotePath(config, title) {
+export function buildDocRemotePath(config, title, virtualDir) {
+  const dir = String(virtualDir || '').trim()
+  if (dir) {
+    const realDir = serverDirPath(config, toVirtualDir(config, dir))
+    return `${realDir ? `${realDir}/` : ''}${sanitizeFileName(title)}.md`
+  }
   return `${resolveRemoteDir(config)}${sanitizeFileName(title)}.md`
 }
 
@@ -381,9 +398,9 @@ async function ensureParentDirs(config, headers, remotePath, proxy) {
   }
 }
 
-export async function uploadWebDav(config, content, title) {
+export async function uploadWebDav(config, content, title, virtualDir) {
   const info = await requestInfo(config)
-  const remotePath = buildDocRemotePath(config, title)
+  const remotePath = buildDocRemotePath(config, title, virtualDir)
   const fileUrl = info.proxy ? proxyUrl(config, remotePath) : buildFileUrl(config, remotePath)
   const headers = { ...info.headers, Authorization: authHeader(config) }
   const put = () =>
@@ -418,9 +435,9 @@ export async function uploadWebDav(config, content, title) {
 }
 
 /* 删除云端文件：仅用于文档重命名或删除后的清理，失败时静默忽略 */
-export async function deleteWebDav(config, title) {
+export async function deleteWebDav(config, title, virtualDir) {
   const info = await requestInfo(config)
-  const remotePath = buildDocRemotePath(config, title)
+  const remotePath = buildDocRemotePath(config, title, virtualDir)
   const fileUrl = info.proxy ? proxyUrl(config, remotePath) : buildFileUrl(config, remotePath)
   try {
     const res = await fetch(fileUrl, {
@@ -565,6 +582,73 @@ export async function listWebDavDocuments(config) {
       size: item.size || 0,
       lastModified: item.lastModified || ''
     }))
+}
+
+/**
+ * 递归读取配置远程文件夹下的目录树（PROPFIND Depth:1 逐层查询）。
+ * 为避免坚果云 WebDAV 频率限制，默认最多 4 层、60 个子目录；超出部分在界面提示。
+ * 返回根节点 { type: 'folder', name, dir, children }，children 含 folder / file 节点。
+ */
+export async function listWebDavTree(config, options = {}) {
+  const maxDepth = Math.max(1, Math.min(5, Number(options.maxDepth) || 4))
+  const maxFolders = Math.max(1, Math.min(120, Number(options.maxFolders) || 60))
+  const rootDir = resolveVirtualDir(config)
+  const rootResult = await listWebDavFolders(config, rootDir)
+  const rootName = rootDir.split('/').filter(Boolean).pop() || '我的坚果云'
+  const root = { type: 'folder', name: rootName, dir: rootDir, children: [] }
+  let folderCount = 0
+  let truncated = false
+  const queue = [{ node: root, depth: 0 }]
+  while (queue.length) {
+    const { node, depth } = queue.shift()
+    const result = node === root ? rootResult : await listWebDavFolders(config, node.dir)
+    const cleanDir = toVirtualDir(config, node.dir)
+    const realDir = serverDirPath(config, cleanDir)
+    ;(result.folders || []).forEach(item => {
+      if (folderCount >= maxFolders) {
+        truncated = true
+        return
+      }
+      folderCount += 1
+      const child = {
+        type: 'folder',
+        name: item.name,
+        dir: toVirtualDir(config, item.path),
+        children: []
+      }
+      node.children.push(child)
+      if (depth + 1 < maxDepth) queue.push({ node: child, depth: depth + 1 })
+      else truncated = true
+    })
+    ;(result.files || []).forEach(item => {
+      if (!/\.md$/i.test(item.name)) return
+      node.children.push({
+        type: 'file',
+        name: item.name,
+        title: item.name.replace(/\.md$/i, ''),
+        dir: cleanDir,
+        filePath: realDir ? `${realDir}/${item.name}` : item.name,
+        size: item.size || 0,
+        lastModified: item.lastModified || ''
+      })
+    })
+  }
+  root.truncated = truncated
+  return root
+}
+
+/** 把目录树中的 Markdown 文件展开为平铺列表，便于计数与按路径查找 */
+export function collectCloudDocuments(root) {
+  const docs = []
+  const walk = node => {
+    if (!node) return
+    ;(node.children || []).forEach(child => {
+      if (child.type === 'file') docs.push(child)
+      else walk(child)
+    })
+  }
+  walk(root)
+  return docs
 }
 
 /** 下载远程 Markdown 文档内容 */

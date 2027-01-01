@@ -28,10 +28,14 @@
         :tab.sync="sidebarTab"
         :rename-target="renameTarget"
         :cloud-documents="cloudDocuments"
+        :cloud-tree="cloudTree"
         :cloud-loading="cloudLoading"
         :cloud-error="cloudError"
         :cloud-configured="cloudConfigured"
+        :cloud-folder-busy="cloudFolderBusy"
         :active-cloud-title="activeCloudTitle"
+        :active-cloud-dir="activeCloudDir"
+        :active-cloud-doc-dir="activeCloudDocDir"
         @select="onSelectDocument"
         @create="onCreateDocument"
         @rename="onRenameDocument"
@@ -39,6 +43,9 @@
         @select-heading="onSelectHeading"
         @refresh-cloud="loadCloudDocuments"
         @open-cloud="onOpenCloudDocument"
+        @select-cloud-dir="onSelectCloudDir"
+        @create-cloud-doc="onCreateDocument"
+        @create-cloud-folder="onCreateCloudFolder"
       />
       <div id="vditor" class="vditor" />
     </main>
@@ -163,14 +170,18 @@ import {
 } from '@helper/documents'
 import {
   clearSyncedTitle,
+  collectCloudDocuments,
+  createWebDavFolder,
   deleteWebDav,
   downloadWebDav,
+  getSyncedDir,
   getSyncedHash,
   getSyncedTitle,
   getWebDavConfig,
   hashContent,
   isWebDavReady,
-  listWebDavDocuments,
+  listWebDavTree,
+  resolveVirtualDir,
   setSyncedTitle,
   uploadWebDav
 } from '@helper/webdav'
@@ -243,10 +254,13 @@ export default {
       webdavConfig: getWebDavConfig(),
       webdavDialogVisible: false,
       cloudDocuments: [],
+      cloudTree: null,
       cloudLoading: false,
       cloudOpening: false,
+      cloudFolderBusy: false,
       cloudError: '',
       activeCloudTitle: '',
+      activeCloudDir: '',
       picgoConfig: getPicgoConfig(),
       picgoDialogVisible: false,
       cfAiConfig: getCfAiConfig(),
@@ -286,6 +300,9 @@ export default {
     },
     cloudConfigured() {
       return isWebDavReady(this.webdavConfig)
+    },
+    activeCloudDocDir() {
+      return getSyncedDir(this.activeDocId) || resolveVirtualDir(this.webdavConfig)
     }
   },
 
@@ -628,8 +645,9 @@ export default {
       this.webdavStatus = 'saving'
       this.webdavMessage = '正在上传到云端'
       try {
-        await uploadWebDav(this.webdavConfig, text, title)
-        setSyncedTitle(docId, title, hashContent(text))
+        const dir = this.activeCloudDocDir
+        await uploadWebDav(this.webdavConfig, text, title, dir)
+        setSyncedTitle(docId, title, hashContent(text), dir)
         this.webdavLastText = text
         this.webdavLastError = ''
         this.webdavStatus = 'saved'
@@ -711,6 +729,11 @@ export default {
       this.flushPendingWebDav()
       const result = createDocument()
       this.documents = result.list
+      // 在云端目录树中选定某个文件夹后新建的文档，自动归属到该文件夹
+      const dir = this.activeCloudDir || resolveVirtualDir(this.webdavConfig)
+      if (isWebDavReady(this.webdavConfig) && dir) {
+        setSyncedTitle(result.activeId, result.doc.title, '', dir)
+      }
       this.loadDocumentIntoEditor(result.activeId, '')
       this.activeCloudTitle = ''
       this.sidebarTab = 'files'
@@ -740,11 +763,12 @@ export default {
     },
     async syncRenamedDocument(doc, oldTitle, content) {
       const config = this.webdavConfig
+      const dir = getSyncedDir(doc.id) || resolveVirtualDir(config)
       try {
-        await uploadWebDav(config, content, doc.title)
-        setSyncedTitle(doc.id, doc.title, hashContent(content))
+        await uploadWebDav(config, content, doc.title, dir)
+        setSyncedTitle(doc.id, doc.title, hashContent(content), dir)
         if (oldTitle && oldTitle !== doc.title) {
-          await deleteWebDav(config, oldTitle)
+          await deleteWebDav(config, oldTitle, dir)
         }
         if (doc.id === this.activeDocId) {
           this.webdavLastText = content
@@ -770,12 +794,15 @@ export default {
         this.flushPendingWebDav()
       }
       const syncedTitle = getSyncedTitle(id)
+      const syncedDir = getSyncedDir(id)
       const store = deleteDocument(id)
       if (!store) return
       this.documents = store.list
       clearSyncedTitle(id)
       if (isWebDavReady(this.webdavConfig) && syncedTitle) {
-        deleteWebDav(this.webdavConfig, syncedTitle).then(() => this.loadCloudDocuments())
+        deleteWebDav(this.webdavConfig, syncedTitle, syncedDir).then(() =>
+          this.loadCloudDocuments()
+        )
       }
       if (!wasActive) return
       this.loadDocumentIntoEditor(store.activeId, getDocumentContent(store.activeId))
@@ -849,11 +876,12 @@ export default {
       const docId = this.activeDocId
       const title = this.activeDocTitle
       const text = this.vditor ? this.vditor.getValue() || '' : ''
+      const dir = this.activeCloudDocDir
       this.webdavStatus = 'saving'
       this.webdavMessage = '正在上传到云端'
       try {
-        await uploadWebDav(this.webdavConfig, text, title)
-        setSyncedTitle(docId, title, hashContent(text))
+        await uploadWebDav(this.webdavConfig, text, title, dir)
+        setSyncedTitle(docId, title, hashContent(text), dir)
         if (seq !== this.webdavSeq) {
           this.$message({ type: 'success', message: '已保存到本地' })
           return
@@ -927,36 +955,63 @@ export default {
         this.webdavMessage = ''
         this.webdavLastText = ''
         this.cloudDocuments = []
+        this.cloudTree = null
         this.cloudError = ''
         this.activeCloudTitle = ''
+        this.activeCloudDir = ''
         return
       }
       const text = this.vditor ? this.vditor.getValue() || '' : ''
       this.webdavLastText = ''
       this.webdavLastError = ''
       this.webdavPending = null
+      this.activeCloudDir = ''
       this.loadCloudDocuments()
       this.scheduleWebDavUpload(text, 0)
     },
-    // 读取云端文件夹中的 Markdown 文档列表，供左侧「云端文档」展示
+    // 读取云端目录树与其中的 Markdown 文档，供左侧文件夹树展示
     async loadCloudDocuments() {
       if (!isWebDavReady(this.webdavConfig)) {
         this.cloudDocuments = []
+        this.cloudTree = null
         this.cloudError = ''
         this.cloudLoading = false
         this.activeCloudTitle = ''
+        this.activeCloudDir = ''
         return
       }
       this.cloudLoading = true
       this.cloudError = ''
       try {
-        const list = await listWebDavDocuments(this.webdavConfig)
-        this.cloudDocuments = list
+        const tree = await listWebDavTree(this.webdavConfig)
+        this.cloudTree = tree
+        this.cloudDocuments = collectCloudDocuments(tree)
+        if (!this.activeCloudDir) this.activeCloudDir = tree.dir
       } catch (e) {
         this.cloudDocuments = []
-        this.cloudError = '读取云端文件夹失败：' + ((e && e.message) || '未知错误')
+        this.cloudTree = null
+        this.cloudError = '读取云端目录失败：' + ((e && e.message) || '未知错误')
       } finally {
         this.cloudLoading = false
+      }
+    },
+    onSelectCloudDir(dir) {
+      this.activeCloudDir = dir
+    },
+    async onCreateCloudFolder({ dir, name }) {
+      if (this.cloudFolderBusy || !isWebDavReady(this.webdavConfig)) return
+      this.cloudFolderBusy = true
+      this.cloudError = ''
+      try {
+        const created = await createWebDavFolder(this.webdavConfig, dir, name)
+        await this.loadCloudDocuments()
+        this.activeCloudDir = String(created.path || '').replace(/\/+$/, '')
+        this.$message({ type: 'success', message: `已新建文件夹「${name}」` })
+      } catch (e) {
+        this.cloudError = '新建文件夹失败：' + ((e && e.message) || '未知错误')
+        this.$message({ type: 'error', message: this.cloudError })
+      } finally {
+        this.cloudFolderBusy = false
       }
     },
     // 打开云端文档：下载正文载入编辑器，并在本地建立同名文档以便继续编辑与同步
@@ -1009,8 +1064,9 @@ export default {
         this.webdavLastText = this.lastText
         this.webdavStatus = 'saved'
         this.webdavMessage = '已同步到云端'
-        setSyncedTitle(targetId, title, hashContent(this.lastText))
+        setSyncedTitle(targetId, title, hashContent(this.lastText), doc.dir)
         this.activeCloudTitle = title
+        this.activeCloudDir = doc.dir
         this.sidebarTab = 'files'
         this.$message({ type: 'success', message: `已打开云端文档「${title}」` })
         this.vditor.focus()
@@ -1053,11 +1109,12 @@ export default {
       if (seq === this.webdavSeq) this.webdavPending = null
       const docId = this.activeDocId
       const title = this.activeDocTitle
+      const dir = this.activeCloudDocDir
       this.webdavStatus = 'saving'
       this.webdavMessage = '正在上传到云端'
       try {
-        await uploadWebDav(this.webdavConfig, text, title)
-        setSyncedTitle(docId, title, hashContent(text))
+        await uploadWebDav(this.webdavConfig, text, title, dir)
+        setSyncedTitle(docId, title, hashContent(text), dir)
         if (seq !== this.webdavSeq) return
         this.webdavLastText = text
         this.webdavLastError = ''
