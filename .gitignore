@@ -31,3 +31,6 @@ yarn-error.log*
 
 # Test
 tests/coverage
+
+# Wrangler local cache
+.wrangler/
