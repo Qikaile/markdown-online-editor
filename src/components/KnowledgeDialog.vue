@@ -67,10 +67,19 @@
               <li v-for="item in documents" :key="item.id" class="kb-item">
                 <div class="kb-item-main">
                   <span class="kb-item-title">{{ item.title }}</span>
+                  <span v-if="isCurrentDoc(item)" class="kb-item-current">当前文章</span>
                   <span class="kb-item-meta">索引更新 {{ formatTime(item.updatedAt) }}</span>
                 </div>
                 <div class="kb-item-actions">
-                  <button type="button" class="kb-link" @click="updateIndex(item)">更新索引</button>
+                  <button
+                    v-if="isCurrentDoc(item)"
+                    type="button"
+                    class="kb-link"
+                    :disabled="busy || !currentContent.trim()"
+                    @click="saveCurrent"
+                  >
+                    更新索引
+                  </button>
                   <template v-if="confirmDeleteId === item.id">
                     <button type="button" class="kb-link kb-link--danger" @click="removeDoc(item)">
                       确认删除
@@ -91,7 +100,8 @@
               </li>
             </ul>
             <p class="kb-hint">
-              删除副本只移除知识库中的索引和文件，不会删除坚果云原文。坚果云改稿后，点「更新索引」同步最新版本。
+              删除副本只移除知识库中的索引和文件，不会删除坚果云原文。「更新索引」只作用于当前打开的文章，
+              修改后点它可覆盖同名检索副本。
             </p>
           </div>
 
@@ -205,7 +215,6 @@ export default {
   data() {
     return {
       ready: false,
-      activeTitle: this.currentTitle,
       tab: 'docs',
       documents: [],
       docsLoading: false,
@@ -229,9 +238,6 @@ export default {
   },
 
   watch: {
-    currentTitle(value) {
-      this.activeTitle = value
-    },
     visible(value) {
       if (value) {
         this.ready = isDocsReady()
@@ -282,8 +288,14 @@ export default {
         this.docsLoading = false
       }
     },
+    isCurrentDoc(item) {
+      return (
+        String((item && item.title) || '').trim() === String(this.currentTitle || '').trim() &&
+        !!String(this.currentTitle || '').trim()
+      )
+    },
     async saveCurrent() {
-      const title = String(this.activeTitle || '').trim()
+      const title = String(this.currentTitle || '').trim()
       const content = String(this.currentContent || '')
       if (!title) {
         this.notify('当前文档没有标题，请先在正文首行写标题', 'error')
@@ -304,10 +316,6 @@ export default {
       } finally {
         this.docsLoading = false
       }
-    },
-    updateIndex(item) {
-      this.activeTitle = item.title
-      this.saveCurrent()
     },
     async removeDoc(item) {
       this.confirmDeleteId = ''
@@ -474,6 +482,16 @@ export default {
   white-space: nowrap;
 }
 
+.kb-item-current {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .kb-item-meta {
   color: #94a3b8;
   font-size: 11px;
@@ -496,6 +514,12 @@ export default {
 
   &:hover {
     text-decoration: underline;
+  }
+
+  &:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+    text-decoration: none;
   }
 
   &--danger {
@@ -625,6 +649,15 @@ html[data-theme='dark'] {
   .kb-result-title,
   .kb-answer {
     color: #e3e6ea;
+  }
+
+  .kb-item-current {
+    background: #1c2b44;
+    color: #8ab4f8;
+  }
+
+  .kb-link:disabled {
+    color: #7c8594;
   }
 
   .kb-item-meta,
