@@ -8,7 +8,7 @@
     "start": "yarn serve",
     "serve": "vue-cli-service serve --open",
     "webdav:serve": "node webdav-proxy.js",
-    "build": "vue-cli-service build",
+    "build": "node --openssl-legacy-provider ./node_modules/@vue/cli-service/bin/vue-cli-service.js build",
     "watcher": "onchange \"src/**/**/*.{js,css,scss,vue}\" -- prettier --write {{changed}}",
     "prettier": "prettier --write \"src/**/**/*.{js,css,scss,vue}\"",
     "lint": "vue-cli-service lint",

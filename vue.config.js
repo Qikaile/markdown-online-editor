@@ -5,9 +5,9 @@ const SizePlugin = require('size-plugin')
 const PrerenderSPAPlugin = new require('prerender-spa-plugin')
 
 const isProductionEnvFlag = process.env.NODE_ENV === 'production'
-// Cloudflare Pages 构建容器不提供 Chromium，云端构建跳过 Puppeteer 预渲染。
-const isCloudflarePages = Boolean(process.env.CF_PAGES)
-const shouldPrerender = isProductionEnvFlag && !isCloudflarePages
+// Cloudflare Pages / Vercel 构建容器不提供 Chromium，云端构建跳过 Puppeteer 预渲染。
+const isServerlessBuild = Boolean(process.env.CF_PAGES || process.env.VERCEL)
+const shouldPrerender = isProductionEnvFlag && !isServerlessBuild
 
 function resolveRealPath(dir) {
   return path.join(__dirname, dir)

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vue",
+  "installCommand": "yarn install",
+  "buildCommand": "NODE_OPTIONS=--openssl-legacy-provider yarn build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
