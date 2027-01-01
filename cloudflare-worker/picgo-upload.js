@@ -1,7 +1,11 @@
 /**
- * 云端插件服务（Cloudflare Worker，单文件部署）
+ * Nibora 云笺统一服务（Cloudflare Worker，单文件部署）
+ *
+ * 同时承载静态站点（可选绑定 ASSETS）、WebDAV 同源代理与全部云端接口，
+ * 可将站点 Worker 与接口 Worker 合并为一个，多个自定义域名共用同一脚本。
  *
  * 提供多个端点：
+ *   GET|PROPFIND|PUT ... /webdav-proxy/*  WebDAV 同源代理（绕过坚果云等服务的跨域限制）
  *   POST /upload            PicGo JSON 协议图床上传（GitHub 私有仓库）
  *   POST /tinypng/shrink    TinyPNG 压缩代理（透传浏览器保存的 API Key）
  *   GET  /tinypng/output    获取 TinyPNG 压缩结果
@@ -13,6 +17,9 @@
  *   POST /deepl/translate   DeepL 翻译代理（透传浏览器保存的 API Key，未带 Key 时用 DEEPL_API_KEY）
  *   POST /auth/email/send   发送邮箱登录验证码
  *   POST /auth/email/verify 校验验证码并签发会话
+ *
+ * 合并部署时需把原接口 Worker 的 Secrets 与 KV/Email 绑定迁移到本 Worker，
+ * 并绑定静态资源 ASSETS；可选变量 WEBDAV_ALLOW_HOSTS 限制 WebDAV 转发域名。
  *
  * 参考 GitHub 项目 bbylw/githubimg、CelPlume/Picumet、
  * Jazee6/cloudflare-ai-web 与 DeepL/deepl-python。
@@ -51,6 +58,142 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS_HEADERS)
+  })
+}
+
+/* ---------- WebDAV 同源代理 ---------- */
+
+const WEBDAV_CORS_HEADERS = {
+  'Access-Control-Allow-Methods':
+    'GET, POST, PUT, DELETE, OPTIONS, PROPFIND, MKCOL, MOVE, COPY, HEAD',
+  'Access-Control-Allow-Headers':
+    'Authorization, Content-Type, Depth, X-WebDAV-Target, Overwrite, If, Lock-Token',
+  'Access-Control-Expose-Headers': 'ETag, Content-Length, Content-Type',
+  Vary: 'Origin'
+}
+
+function webdavJson(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: Object.assign(
+      { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': origin },
+      WEBDAV_CORS_HEADERS
+    )
+  })
+}
+
+function parseWebDavTarget(raw, allowHosts) {
+  const value = String(raw || '').trim()
+  if (!/^https?:\/\//i.test(value)) return null
+  let parsed
+  try {
+    parsed = new URL(value)
+  } catch (e) {
+    return null
+  }
+  if (parsed.username || parsed.password) return null
+  if (allowHosts.length && !allowHosts.includes(parsed.hostname.toLowerCase())) return null
+  return parsed.origin
+}
+
+async function handleWebDavProxy(request, env) {
+  const origin = request.headers.get('Origin') || '*'
+  const allowHosts = String((env && env.WEBDAV_ALLOW_HOSTS) || '')
+    .split(',')
+    .map(host => host.trim().toLowerCase())
+    .filter(Boolean)
+
+  if (request.method === 'OPTIONS' && request.headers.get('Access-Control-Request-Method')) {
+    return new Response(null, {
+      status: 204,
+      headers: Object.assign({ 'Access-Control-Allow-Origin': origin }, WEBDAV_CORS_HEADERS)
+    })
+  }
+
+  const incoming = new URL(request.url)
+  const rest = incoming.pathname.slice('/webdav-proxy'.length) || '/'
+  const search = incoming.search || ''
+
+  if (rest === '/health') {
+    return webdavJson({ ok: true, service: 'webdav-proxy' }, 200, origin)
+  }
+
+  const target = parseWebDavTarget(request.headers.get('X-WebDAV-Target'), allowHosts)
+  if (!target) {
+    return webdavJson({ error: '缺少或无效的 X-WebDAV-Target 请求头' }, 400, origin)
+  }
+
+  // 坚果云的 /dav 是 WebDAV 前缀，只允许在「我的坚果云」内部创建文件夹
+  if (request.method === 'MKCOL' && target === 'https://dav.jianguoyun.com') {
+    let decoded = rest
+    try {
+      decoded = decodeURIComponent(rest)
+    } catch (e) {
+      /* 解码失败时按原文判断 */
+    }
+    if (!/^\/dav\/我的坚果云(\/|$)/.test(decoded)) {
+      return webdavJson(
+        { error: '坚果云只允许在「我的坚果云」目录内创建文件夹，请检查远程文件夹配置' },
+        405,
+        origin
+      )
+    }
+  }
+
+  const targetUrl = new URL(target + rest + search)
+  const headers = new Headers()
+  request.headers.forEach((value, key) => {
+    const lower = key.toLowerCase()
+    if (
+      lower.startsWith('cf-') ||
+      ['host', 'origin', 'connection', 'x-webdav-target', 'accept-encoding'].includes(lower)
+    ) {
+      return
+    }
+    headers.set(key, value)
+  })
+
+  const hasBody = !['GET', 'HEAD'].includes(request.method) && request.body !== null
+  let upstream
+  try {
+    upstream = await fetch(targetUrl.toString(), {
+      method: request.method,
+      headers,
+      body: hasBody ? request.body : undefined,
+      redirect: 'manual'
+    })
+  } catch (err) {
+    return webdavJson(
+      { error: 'WebDAV 代理连接失败：' + (err && err.message ? err.message : String(err)) },
+      502,
+      origin
+    )
+  }
+
+  // 不能透传 WWW-Authenticate，否则浏览器会弹出原生 Basic Auth 登录框
+  if (upstream.status === 401) {
+    return webdavJson({ error: 'WebDAV 认证失败，请检查用户名和应用密码' }, 401, origin)
+  }
+
+  const resHeaders = new Headers()
+  upstream.headers.forEach((value, key) => {
+    const lower = key.toLowerCase()
+    if (
+      ['transfer-encoding', 'connection', 'content-encoding', 'content-length', 'www-authenticate'].includes(
+        lower
+      )
+    ) {
+      return
+    }
+    resHeaders.set(key, value)
+  })
+  resHeaders.set('Access-Control-Allow-Origin', origin)
+  Object.keys(WEBDAV_CORS_HEADERS).forEach(key => resHeaders.set(key, WEBDAV_CORS_HEADERS[key]))
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: resHeaders
   })
 }
 
@@ -919,6 +1062,10 @@ async function readJsonBody(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/webdav-proxy' || url.pathname.startsWith('/webdav-proxy/')) {
+      return handleWebDavProxy(request, env)
+    }
+
     const isAuthRoute = /^\/(auth|settings)(\/|$)/.test(url.pathname)
     if (request.method === 'OPTIONS') {
       return new Response(null, {
@@ -931,6 +1078,8 @@ export default {
       return json({
         ok: true,
         service: 'markdown-online-editor-worker',
+        webdavProxy: true,
+        staticAssets: !!env.ASSETS,
         repoConfigured: !!(env.GITHUB_TOKEN && env.GITHUB_REPO),
         aiConfigured: !!(env.CF_ACCOUNT_ID && env.CF_API_TOKEN),
         accountConfigured: !!(
@@ -1478,6 +1627,14 @@ export default {
         status: res.status,
         headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS_HEADERS)
       })
+    }
+
+    // 静态站点资源与 SPA 路由回退（仅绑定 ASSETS 且非 API 路径时生效）
+    const isApiPath = /^\/(upload|raw|tinypng|ai|gemini|deepl|auth|settings|health|webdav-proxy)(\/|$)/.test(
+      url.pathname
+    )
+    if (!isApiPath && ['GET', 'HEAD'].includes(request.method) && env && env.ASSETS) {
+      return env.ASSETS.fetch(request)
     }
 
     if (request.method !== 'POST' || url.pathname !== '/upload') {

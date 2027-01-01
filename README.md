@@ -435,7 +435,7 @@ data
 1. 开发环境执行 `yarn serve`，`vue.config.js` 已内置 `/webdav-proxy` 代理，直接访问 `http://localhost:8081/` 即可同步。
 2. 生产或静态部署执行 `npm run build && npm run webdav:serve`，该命令会同时提供 `dist/` 静态站点与 `/webdav-proxy` 代理，默认访问 `http://localhost:8082/`。可通过 `PORT` 环境变量修改端口。
 3. 部署到 Cloudflare Pages 时，仓库内的 `functions/webdav-proxy/[[path]].js` 会自动提供同源代理，无需另起服务器；`public/_routes.json` 已限定仅 `/webdav-proxy` 调用 Functions，静态资源仍按免费额度不限次分发。如需限制转发域名，可在 Pages 项目设置中添加环境变量 `WEBDAV_ALLOW_HOSTS=dav.jianguoyun.com`。
-4. 若采用 Cloudflare Workers + Static Assets 部署（地址是 `*.workers.dev` 或挂在该 Worker 上的自定义域名），Pages Functions 不会执行，需将 `cloudflare-worker/nibora-site-worker.js` 全文粘贴到该 Worker 编辑器并部署，脚本会接管 `/webdav-proxy` 并把其他请求交回 `ASSETS` 静态资源绑定。
+4. 若采用 Cloudflare Workers + Static Assets 部署（地址是 `*.workers.dev` 或挂在该 Worker 上的自定义域名），Pages Functions 不会执行。推荐使用 `cloudflare-worker/picgo-upload.js` 作为统一 Worker：它同时提供图床、AI、DeepL、账号接口、`/webdav-proxy` 代理与 `ASSETS` 静态资源回退，可把站点和接口合并为一个 Worker，多个自定义域名共用同一脚本；合并时须把原接口 Worker 的 Secrets 与 KV/Email 绑定迁移过来，并绑定静态资源 `ASSETS`。若只想单独承载站点，也可使用精简版 `cloudflare-worker/nibora-site-worker.js`。
 5. 若部署到 Vercel 或其他纯静态平台（无 Pages Functions），需另外提供 `/webdav-proxy` 服务端转发，或改为浏览器直连。
 6. 若部署到自己的 Nginx 或 Node 服务，需要把 `/webdav-proxy` 转发到目标 WebDAV 源，并透传 `X-WebDAV-Target` 请求头、移除 `Origin` 请求头；同时允许 `OPTIONS`、`PROPFIND`、`MKCOL`、`PUT`、`DELETE` 方法。
 7. 自建代理服务可设置 `WEBDAV_ALLOW_HOSTS` 环境变量限制允许转发的域名，多个域名用逗号分隔，例如 `WEBDAV_ALLOW_HOSTS=dav.jianguoyun.com`。
