@@ -158,10 +158,10 @@ html #app .header-wrapper .header-brand .brand-subtitle {
   padding-left: 7px;
   border-left: 1px solid var(--ds-border-strong);
   color: var(--ds-ink-muted);
-  font-size: 11px;
+  font-size: inherit;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  line-height: 1;
+  letter-spacing: inherit;
+  line-height: inherit;
 }
 
 /* 使用文档：由绿色文字链接改为描边胶囊，与右侧图标按钮同一组视觉语言 */
@@ -429,6 +429,20 @@ html #app .file-sidebar .file-item--cloud.is-selected-dir {
   background: var(--ds-accent-soft);
 }
 
+html #app .file-sidebar .file-item.is-dragging {
+  opacity: 0.45;
+}
+
+html #app .file-sidebar .file-item.is-drop-target {
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent);
+}
+
+html #app .file-sidebar .file-item.is-drop-target .file-title {
+  color: var(--ds-accent-hover);
+  font-weight: 600;
+}
+
 html #app .file-sidebar .file-item--cloud .cloud-folder-icon {
   color: #d99b26;
 }
@@ -446,6 +460,23 @@ html #app .file-sidebar .files-cloud-btn {
 html #app .file-sidebar .files-cloud-btn:hover:not(:disabled) {
   border-color: var(--ds-accent);
   background: var(--ds-accent-soft);
+}
+
+html #app .file-sidebar .files-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+html #app .file-sidebar .files-head-actions .files-new {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+html #app .file-sidebar .file-draft-tag {
+  background: var(--ds-surface-hover);
+  color: var(--ds-ink-faint);
 }
 
 html #app .file-sidebar .file-icon-btn {

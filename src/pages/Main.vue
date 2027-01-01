@@ -46,6 +46,7 @@
         @select-cloud-dir="onSelectCloudDir"
         @create-cloud-doc="onCreateDocument"
         @create-cloud-folder="onCreateCloudFolder"
+        @move-doc="onMoveCloudItem"
       />
       <div id="vditor" class="vditor" />
     </main>
@@ -986,7 +987,6 @@ export default {
         const tree = await listWebDavTree(this.webdavConfig)
         this.cloudTree = tree
         this.cloudDocuments = collectCloudDocuments(tree)
-        if (!this.activeCloudDir) this.activeCloudDir = tree.dir
       } catch (e) {
         this.cloudDocuments = []
         this.cloudTree = null
@@ -1009,6 +1009,67 @@ export default {
         this.$message({ type: 'success', message: `已新建文件夹「${name}」` })
       } catch (e) {
         this.cloudError = '新建文件夹失败：' + ((e && e.message) || '未知错误')
+        this.$message({ type: 'error', message: this.cloudError })
+      } finally {
+        this.cloudFolderBusy = false
+      }
+    },
+    // 拖拽文档到文件夹：草稿仅调整归属目录，云端文档先写入新路径再清理旧路径
+    async onMoveCloudItem(item) {
+      if (!item || !item.targetDir || this.cloudFolderBusy || !isWebDavReady(this.webdavConfig)) return
+      const { kind, id, title, dir, filePath, localDoc, targetDir } = item
+      if (!title || dir === targetDir) return
+      const folderName = String(targetDir).split('/').pop() || '云端根目录'
+      if (kind === 'local-file') {
+        if (!id) return
+        this.flushDocumentSave()
+        setSyncedTitle(id, title, getSyncedHash(id), targetDir)
+        if (id === this.activeDocId) this.activeCloudDir = targetDir
+        this.$message({ type: 'success', message: `已移动到「${folderName}」` })
+        return
+      }
+      if (this.cloudDocuments.some(doc => doc.dir === targetDir && doc.title === title)) {
+        this.$message({ type: 'warning', message: `目标文件夹已存在同名文档「${title}」` })
+        return
+      }
+      this.cloudFolderBusy = true
+      this.cloudError = ''
+      const config = this.webdavConfig
+      const activeLocal = !!(localDoc && localDoc.id === this.activeDocId)
+      try {
+        this.flushDocumentSave()
+        let content
+        if (activeLocal && this.vditor) {
+          content = this.vditor.getValue() || ''
+          clearTimeout(this.webdavTimer)
+          this.webdavSeq += 1
+          this.webdavPending = null
+        } else {
+          content = await downloadWebDav(config, filePath)
+        }
+        await uploadWebDav(config, content, title, targetDir)
+        const removed = await deleteWebDav(config, title, dir)
+        if (!removed.ok && removed.status !== 404) {
+          this.$message({
+            type: 'warning',
+            message: '文档已保存到新位置，但旧位置删除失败，可刷新后手动清理'
+          })
+        }
+        if (localDoc) {
+          setSyncedTitle(localDoc.id, title, hashContent(content), targetDir)
+          if (activeLocal) {
+            this.webdavLastText = content
+            this.webdavLastError = ''
+            this.webdavStatus = 'saved'
+            this.webdavMessage = '已同步到云端'
+            this.activeCloudTitle = title
+          }
+        }
+        await this.loadCloudDocuments()
+        this.activeCloudDir = targetDir
+        this.$message({ type: 'success', message: `已移动「${title}」到「${folderName}」` })
+      } catch (e) {
+        this.cloudError = '移动文档失败：' + ((e && e.message) || '未知错误')
         this.$message({ type: 'error', message: this.cloudError })
       } finally {
         this.cloudFolderBusy = false

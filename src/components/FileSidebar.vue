@@ -50,46 +50,133 @@
       <div v-if="tab === 'files'" class="sidebar-panel" role="tabpanel" aria-label="文件列表">
         <div class="files-head">
           <span class="files-count">{{ documents.length }} 个文档</span>
-          <button type="button" class="files-new" title="新建文档" @click="$emit('create')">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
+          <div class="files-head-actions">
+            <button type="button" class="files-new" title="在当前文件夹中新建文档" @click="$emit('create')">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>新建</span>
+            </button>
+            <button
+              v-if="cloudConfigured"
+              type="button"
+              class="files-cloud-btn"
+              :disabled="cloudLoading || cloudFolderBusy"
+              title="在当前选中的文件夹中新建子文件夹"
+              @click="startCreateFolder"
             >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span>新建</span>
-          </button>
+              +文件夹
+            </button>
+            <button
+              v-if="cloudConfigured"
+              type="button"
+              class="files-cloud-refresh"
+              :disabled="cloudLoading"
+              title="重新读取云端目录"
+              @click="$emit('refresh-cloud')"
+            >
+              刷新
+            </button>
+          </div>
         </div>
-        <ul class="files-list">
+        <p v-if="cloudError" class="files-cloud-note is-error">{{ cloudError }}</p>
+        <p v-else-if="cloudConfigured && cloudLoading && !cloudTree" class="files-cloud-note">
+          正在读取云端目录…
+        </p>
+        <ul class="files-list files-tree">
           <li
-            v-for="doc in documents"
-            :key="doc.id"
+            v-for="row in treeRows"
+            :key="row.key"
             class="file-item"
             :class="{
-              'is-active': doc.id === activeId,
-              'is-confirming': confirmDeleteId === doc.id
+              'file-item--cloud': row.kind === 'folder' || row.kind === 'cloud-file' || row.kind === 'new-folder',
+              'is-active': isRowActive(row),
+              'is-selected-dir': row.kind === 'folder' && row.dir === activeCloudDir,
+              'is-confirming': row.actionDoc && confirmDeleteId === row.actionDoc.id,
+              'is-input': row.kind === 'new-folder',
+              'is-dragging': draggingRow && draggingRow.key === row.key,
+              'is-drop-target': dropTargetDir !== null && row.kind === 'folder' && row.dir === dropTargetDir
             }"
+            :style="{ paddingLeft: (cloudConfigured && cloudTree ? 2 + row.level * 14 : 2) + 'px' }"
+            :draggable="isRowDraggable(row)"
+            @dragstart="onDragStart($event, row)"
+            @dragend="onDragEnd"
+            @dragover="onDragOver($event, row)"
+            @dragleave="onDragLeave($event, row)"
+            @drop="onDrop($event, row)"
           >
-            <template v-if="editingId === doc.id">
+            <template v-if="row.kind === 'new-folder'">
+              <input
+                ref="folderInput"
+                v-model="newFolderName"
+                class="file-rename"
+                maxlength="60"
+                placeholder="文件夹名称，回车确认"
+                aria-label="新建文件夹名称"
+                @keydown.enter.prevent="commitCreateFolder"
+                @keydown.esc.prevent="cancelCreateFolder"
+                @blur="commitCreateFolder"
+              />
+            </template>
+            <template v-else-if="row.kind === 'folder'">
+              <button
+                type="button"
+                class="cloud-chevron"
+                :aria-label="row.expanded ? '收起文件夹' : '展开文件夹'"
+                @click.stop="toggleFolder(row.dir)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  :class="{ 'is-open': row.expanded }"
+                  aria-hidden="true"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
+              <button type="button" class="file-main" :title="row.dir" @click="selectFolder(row.dir)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  class="cloud-folder-icon"
+                >
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+                </svg>
+                <span class="file-title">{{ row.name }}</span>
+              </button>
+            </template>
+            <template v-else-if="row.actionDoc && editingId === row.actionDoc.id">
               <input
                 ref="renameInput"
                 v-model="draftTitle"
                 class="file-rename"
                 maxlength="60"
                 aria-label="文档标题"
-                @keydown.enter.prevent="commitRename(doc)"
+                @keydown.enter.prevent="commitRename(row.actionDoc)"
                 @keydown.esc.prevent="cancelRename"
-                @blur="commitRename(doc)"
+                @blur="commitRename(row.actionDoc)"
               />
             </template>
-            <template v-else-if="confirmDeleteId === doc.id">
-              <span class="file-confirm">删除「{{ doc.title }}」？</span>
+            <template v-else-if="row.actionDoc && confirmDeleteId === row.actionDoc.id">
+              <span class="file-confirm">删除「{{ row.actionDoc.title }}」？</span>
               <span class="file-confirm-actions">
-                <button type="button" class="file-text-btn is-danger" @click="confirmDelete(doc)">
+                <button type="button" class="file-text-btn is-danger" @click="confirmDelete(row.actionDoc)">
                   删除
                 </button>
                 <button type="button" class="file-text-btn" @click="confirmDeleteId = ''">
@@ -101,9 +188,9 @@
               <button
                 type="button"
                 class="file-main"
-                :title="doc.title"
-                @click="$emit('select', doc.id)"
-                @dblclick="startRename(doc)"
+                :title="row.filePath || row.title"
+                @click="openRow(row)"
+                @dblclick="row.actionDoc && startRename(row.actionDoc)"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -113,19 +200,22 @@
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   aria-hidden="true"
+                  :class="{ 'cloud-file-icon': row.kind === 'cloud-file' }"
                 >
-                  <path d="M6 3h8l4 4v14H6z" />
-                  <path d="M14 3v4h4" />
+                  <path
+                    d="M7 18a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.7-1.54A3.75 3.75 0 0 1 17 18H7Z"
+                  />
                 </svg>
-                <span class="file-title">{{ doc.title }}</span>
+                <span class="file-title">{{ row.title }}</span>
+                <span v-if="row.kind === 'local-file'" class="file-draft-tag">草稿</span>
               </button>
-              <span class="file-actions">
+              <span v-if="row.actionDoc" class="file-actions">
                 <button
                   type="button"
                   class="file-icon-btn"
                   title="重命名"
                   aria-label="重命名"
-                  @click.stop="startRename(doc)"
+                  @click.stop="startRename(row.actionDoc)"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -145,7 +235,7 @@
                   class="file-icon-btn"
                   title="删除"
                   aria-label="删除"
-                  @click.stop="askDelete(doc)"
+                  @click.stop="askDelete(row.actionDoc)"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -163,152 +253,11 @@
             </template>
           </li>
         </ul>
-        <div class="files-cloud">
-          <div class="files-cloud-head">
-            <span class="files-cloud-title">
-              云端文档
-              <em v-if="cloudDocuments.length">{{ cloudDocuments.length }}</em>
-            </span>
-            <div class="files-cloud-actions">
-              <button
-                type="button"
-                class="files-cloud-btn"
-                :disabled="cloudLoading || !cloudConfigured || cloudFolderBusy"
-                title="在当前选中的文件夹中新建文档"
-                @click="$emit('create-cloud-doc')"
-              >
-                +文档
-              </button>
-              <button
-                type="button"
-                class="files-cloud-btn"
-                :disabled="cloudLoading || !cloudConfigured || cloudFolderBusy"
-                title="在当前选中的文件夹中新建子文件夹"
-                @click="startCreateFolder"
-              >
-                +文件夹
-              </button>
-              <button
-                type="button"
-                class="files-cloud-refresh"
-                :disabled="cloudLoading || !cloudConfigured"
-                :title="cloudConfigured ? '重新读取云端文件夹' : '请先在顶部云朵按钮配置 WebDAV'"
-                @click="$emit('refresh-cloud')"
-              >
-                刷新
-              </button>
-            </div>
-          </div>
-          <p v-if="cloudError" class="files-cloud-note is-error">{{ cloudError }}</p>
-          <p v-else-if="!cloudConfigured" class="files-cloud-note">
-            配置 WebDAV 后可在这里按文件夹浏览云端文档
-          </p>
-          <p v-else-if="cloudLoading && !cloudTree" class="files-cloud-note">
-            正在读取云端目录…
-          </p>
-          <p v-else-if="cloudTree && !cloudTree.children.length && !creatingFolderIn" class="files-cloud-note">
-            云端目录为空，可点「+文件夹」新建分类
-          </p>
-          <ul v-else-if="cloudTree" class="files-cloud-list">
-            <li
-              v-for="row in cloudRows"
-              :key="row.key"
-              class="file-item file-item--cloud"
-              :class="{
-                'is-active': row.kind === 'file' && isActiveCloudFile(row),
-                'is-selected-dir': row.kind === 'folder' && row.dir === activeCloudDir,
-                'is-input': row.kind === 'new-folder'
-              }"
-              :style="{ paddingLeft: 2 + row.level * 14 + 'px' }"
-            >
-              <template v-if="row.kind === 'new-folder'">
-                <input
-                  ref="folderInput"
-                  v-model="newFolderName"
-                  class="file-rename"
-                  maxlength="60"
-                  placeholder="文件夹名称，回车确认"
-                  aria-label="新建文件夹名称"
-                  @keydown.enter.prevent="commitCreateFolder"
-                  @keydown.esc.prevent="cancelCreateFolder"
-                  @blur="commitCreateFolder"
-                />
-              </template>
-              <template v-else-if="row.kind === 'folder'">
-                <button
-                  type="button"
-                  class="cloud-chevron"
-                  :aria-label="row.expanded ? '收起文件夹' : '展开文件夹'"
-                  @click.stop="toggleFolder(row.dir)"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    :class="{ 'is-open': row.expanded }"
-                    aria-hidden="true"
-                  >
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="file-main"
-                  :title="row.dir"
-                  @click="selectFolder(row.dir)"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    class="cloud-folder-icon"
-                  >
-                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-                  </svg>
-                  <span class="file-title">{{ row.name }}</span>
-                </button>
-              </template>
-              <template v-else>
-                <button
-                  type="button"
-                  class="file-main"
-                  :title="row.filePath"
-                  @click="$emit('open-cloud', row)"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M7 18a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.7-1.54A3.75 3.75 0 0 1 17 18H7Z"
-                    />
-                  </svg>
-                  <span class="file-title">{{ row.title }}</span>
-                </button>
-              </template>
-            </li>
-          </ul>
-          <p v-if="creatingFolderIn && !cloudError" class="files-cloud-note">
-            将在「{{ folderDisplayName(creatingFolderIn) }}」中新建子文件夹
-          </p>
-          <p v-if="cloudTree && cloudTree.truncated" class="files-cloud-note">
-            目录层级或数量较多，仅显示前 4 层、60 个文件夹；可在 WebDAV 设置中调整远程文件夹缩小范围。
-          </p>
-        </div>
-        <p class="files-tip">
-          双击文档名可重命名。云端文档按坚果云目录树展示，新建文档会保存到当前选中的文件夹。
+        <p v-if="creatingFolderIn && !cloudError" class="files-cloud-note">
+          将在「{{ folderDisplayName(creatingFolderIn) }}」中新建子文件夹
+        </p>
+        <p v-if="cloudTree && cloudTree.truncated" class="files-cloud-note">
+          目录层级或数量较多，仅显示前 4 层、60 个文件夹；可在 WebDAV 设置中调整远程文件夹缩小范围。
         </p>
       </div>
 
@@ -401,6 +350,8 @@
 </template>
 
 <script>
+import { getSyncedDir, getSyncedTitle } from '@helper/webdav'
+
 const COLLAPSED_KEY = 'vditorSidebarCollapsed'
 const TAB_KEY = 'vditorSidebarTab'
 
@@ -485,28 +436,69 @@ export default {
       confirmDeleteId: '',
       expandedDirs: {},
       creatingFolderIn: null,
-      newFolderName: ''
+      newFolderName: '',
+      draggingRow: null,
+      dropTargetDir: null
     }
   },
 
   computed: {
     defaultExpandedDirs() {
-      const root = this.cloudTree
-      if (!root) return []
-      const dirs = []
-      const walk = (node, depth) => {
-        dirs.push(this.dirKey(node.dir))
-        if (depth >= 2) return
-        ;(node.children || [])
-          .filter(child => child.type === 'folder')
-          .forEach(child => walk(child, depth + 1))
-      }
-      walk(root, 0)
-      return dirs
+      return []
     },
-    cloudRows() {
+    cloudIndex() {
       const root = this.cloudTree
-      if (!root) return []
+      if (!root) return { folders: new Set(), files: new Set() }
+      const folders = new Set()
+      const files = new Set()
+      const walk = node => {
+        folders.add(node.dir)
+        ;(node.children || []).forEach(child => {
+          if (child.type === 'folder') walk(child)
+          else files.add(`${child.dir}/${child.name}`)
+        })
+      }
+      walk(root)
+      return { folders, files }
+    },
+    syncedLocalMap() {
+      if (!this.cloudTree) return {}
+      const { files } = this.cloudIndex
+      const map = {}
+      this.documents.forEach(doc => {
+        const title = getSyncedTitle(doc.id)
+        if (!title) return
+        const dir = getSyncedDir(doc.id) || this.cloudTree.dir
+        const key = `${dir}/${title}.md`
+        if (files.has(key)) map[key] = doc
+      })
+      return map
+    },
+    draftDocsByDir() {
+      if (!this.cloudTree) return {}
+      const { folders } = this.cloudIndex
+      const matched = new Set(Object.values(this.syncedLocalMap).map(doc => doc.id))
+      const groups = {}
+      const fallback = this.activeCloudDir || this.cloudTree.dir
+      this.documents.forEach(doc => {
+        if (matched.has(doc.id)) return
+        let dir = getSyncedDir(doc.id) || fallback
+        if (!folders.has(dir)) dir = this.cloudTree.dir
+        if (!groups[dir]) groups[dir] = []
+        groups[dir].push(doc)
+      })
+      return groups
+    },
+    treeRows() {
+      if (!this.cloudConfigured || !this.cloudTree) {
+        return this.documents.map(doc => ({
+          key: `local:${doc.id}`,
+          kind: 'local-file',
+          ...doc,
+          actionDoc: doc,
+          level: 0
+        }))
+      }
       const rows = []
       const walk = (node, level) => {
         const expanded = this.isFolderExpanded(node.dir)
@@ -519,20 +511,35 @@ export default {
           expanded
         })
         if (!expanded) return
+        ;(this.draftDocsByDir[node.dir] || []).forEach(doc => {
+          rows.push({
+            key: `draft:${doc.id}`,
+            kind: 'local-file',
+            id: doc.id,
+            title: doc.title,
+            dir: node.dir,
+            actionDoc: doc,
+            level: level + 1
+          })
+        })
         ;(node.children || []).forEach(child => {
           if (child.type === 'folder') walk(child, level + 1)
-          else
+          else {
             rows.push({
-              key: `file:${child.filePath}`,
+              key: `cloud:${child.filePath}`,
+              kind: 'cloud-file',
               ...child,
+              localDoc: this.syncedLocalMap[`${child.dir}/${child.name}`] || null,
+              actionDoc: this.syncedLocalMap[`${child.dir}/${child.name}`] || null,
               level: level + 1
             })
+          }
         })
         if (this.creatingFolderIn === node.dir) {
           rows.push({ key: 'new-folder', kind: 'new-folder', level: level + 1 })
         }
       }
-      walk(root, 0)
+      walk(this.cloudTree, 0)
       return rows
     }
   },
@@ -590,7 +597,6 @@ export default {
       if (paths) paths.forEach(item => this.$set(this.expandedDirs, this.dirKey(item), true))
     },
     selectFolder(dir) {
-      this.activeCloudDir = dir
       this.$set(this.expandedDirs, this.dirKey(dir), true)
       this.$emit('select-cloud-dir', dir)
     },
@@ -608,8 +614,76 @@ export default {
       }
       return find(this.cloudTree) || '云端根目录'
     },
-    isActiveCloudFile(row) {
-      return row.title === this.activeCloudTitle && row.dir === this.activeCloudDocDir
+    isRowActive(row) {
+      if (row.kind === 'local-file') return row.id === this.activeId
+      if (row.kind === 'cloud-file') {
+        if (row.localDoc) return row.localDoc.id === this.activeId
+        return row.title === this.activeCloudTitle && row.dir === this.activeCloudDocDir
+      }
+      return false
+    },
+    openRow(row) {
+      if (row.kind === 'local-file') this.$emit('select', row.id)
+      else if (row.kind === 'cloud-file') {
+        if (row.localDoc) this.$emit('select', row.localDoc.id)
+        else this.$emit('open-cloud', row)
+      }
+    },
+    isRowDraggable(row) {
+      if (this.cloudFolderBusy) return false
+      if (row.kind !== 'cloud-file' && row.kind !== 'local-file') return false
+      if (row.actionDoc && (this.editingId === row.actionDoc.id || this.confirmDeleteId === row.actionDoc.id)) {
+        return false
+      }
+      return true
+    },
+    onDragStart(event, row) {
+      if (!this.isRowDraggable(row)) {
+        event.preventDefault()
+        return
+      }
+      this.draggingRow = row
+      this.dropTargetDir = null
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', row.key)
+      }
+    },
+    onDragEnd() {
+      this.draggingRow = null
+      this.dropTargetDir = null
+    },
+    onDragOver(event, row) {
+      if (!this.draggingRow || row.kind !== 'folder') return
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+      this.dropTargetDir = row.dir === this.draggingRow.dir ? null : row.dir
+    },
+    onDragLeave(event, row) {
+      if (row.kind !== 'folder') return
+      if (event.currentTarget && event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) {
+        return
+      }
+      if (this.dropTargetDir === row.dir) this.dropTargetDir = null
+    },
+    onDrop(event, row) {
+      if (!this.draggingRow || row.kind !== 'folder') return
+      event.preventDefault()
+      const source = this.draggingRow
+      const targetDir = row.dir
+      this.draggingRow = null
+      this.dropTargetDir = null
+      if (!targetDir || source.dir === targetDir) return
+      this.$set(this.expandedDirs, this.dirKey(targetDir), true)
+      this.$emit('move-doc', {
+        kind: source.kind,
+        id: source.actionDoc ? source.actionDoc.id : '',
+        title: source.title,
+        dir: source.dir,
+        filePath: source.filePath || '',
+        localDoc: source.localDoc || null,
+        targetDir
+      })
     },
     startCreateFolder() {
       if (!this.cloudConfigured || !this.cloudTree) return
@@ -1074,10 +1148,30 @@ export default {
     }
   }
 
-  .files-cloud-actions {
+  .files-head-actions {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
+
+    .files-new {
+      height: 22px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+  }
+
+  .file-draft-tag {
+    flex: 0 0 auto;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .cloud-file-icon {
+    flex: 0 0 auto;
   }
 
   .files-cloud-btn {
