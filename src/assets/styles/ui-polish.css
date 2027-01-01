@@ -32,8 +32,8 @@
   --ds-border-strong: #ccd4de;
   --ds-ink: #18212f;
   --ds-ink-secondary: #4c5869;
-  --ds-ink-muted: #75828f;
-  --ds-ink-faint: #9aa6b4;
+  --ds-ink-muted: #5b6674;
+  --ds-ink-faint: #5f6b79;
 
   /* 强调色与语义色 */
   --ds-accent: #2563eb;
@@ -41,8 +41,8 @@
   --ds-accent-soft: #e9f1ff;
   --ds-accent-softer: #f3f7ff;
   --ds-on-accent: #ffffff;
-  --ds-success: #15803d;
-  --ds-warning: #b45309;
+  --ds-success: #136b32;
+  --ds-warning: #9a4508;
   --ds-warning-soft: #fff7ed;
   --ds-danger: #dc2626;
   --ds-danger-soft: #fef2f2;
@@ -70,8 +70,8 @@ html[data-theme='dark'] {
   --ds-border-strong: #3c4654;
   --ds-ink: #e7ecf2;
   --ds-ink-secondary: #a8b3c2;
-  --ds-ink-muted: #7e8a9a;
-  --ds-ink-faint: #5d6878;
+  --ds-ink-muted: #9ba7b6;
+  --ds-ink-faint: #8b98a8;
 
   --ds-accent: #8ab4f8;
   --ds-accent-hover: #aac9ff;
@@ -804,7 +804,7 @@ html #app .index-page .status-bar .status-right {
 }
 
 html #app .index-page .status-bar .status-sep {
-  color: var(--ds-border-strong);
+  color: var(--ds-ink-faint);
 }
 
 /* 保存状态用圆点表达：已保存为绿色，未保存为琥珀色 */

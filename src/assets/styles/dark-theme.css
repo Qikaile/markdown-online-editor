@@ -124,13 +124,13 @@ html[data-theme='dark'] .header-wrapper .nav-icon-btn[data-tip]::before {
 html[data-theme='dark'] .status-bar {
   background: #1a1c21;
   border-top-color: #2c3038;
-  color: #8d96a3;
+  color: #a7b2c0;
 }
 html[data-theme='dark'] .status-bar .status-sep {
-  color: #3a4048;
+  color: #8b98a8;
 }
 html[data-theme='dark'] .status-bar .sync-scroll-label {
-  color: #8d96a3;
+  color: #a7b2c0;
 }
 html[data-theme='dark'] .status-bar .status-item--dirty {
   color: #e2a54d;
@@ -632,7 +632,7 @@ html[data-theme='dark'] .file-sidebar .sidebar-tabs {
   border-bottom-color: #2c3038;
 }
 html[data-theme='dark'] .file-sidebar .sidebar-tab {
-  color: #8d96a3;
+  color: #a7b2c0;
 }
 html[data-theme='dark'] .file-sidebar .sidebar-tab:hover {
   color: #6fa8f5;

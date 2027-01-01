@@ -196,7 +196,6 @@ module.exports = {
     name: 'Nibora 云笺',
     themeColor: '#F8F8F8',
     msTileColor: '#000000',
-    appleMobileWebAppCapable: 'yes',
     appleMobileWebAppStatusBarStyle: 'black',
     iconPaths: {
       favicon32: 'img/icons/favicon-32x32.png',
