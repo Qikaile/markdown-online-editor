@@ -12,36 +12,36 @@ export function isDocsReady() {
   return !!getAccountSession()
 }
 
-export function listDocs(config) {
-  return requestAuth(config, '/docs/list', { method: 'GET' })
+export function listDocs() {
+  return requestAuth(null, '/docs/list', { method: 'GET' })
 }
 
-export function saveDoc(config, title, content) {
-  return requestAuth(config, '/docs/save', {
+export function saveDoc(title, content) {
+  return requestAuth(null, '/docs/save', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, content })
   })
 }
 
-export function deleteDoc(config, id) {
-  return requestAuth(config, '/docs/delete', {
+export function deleteDoc(id) {
+  return requestAuth(null, '/docs/delete', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id })
   })
 }
 
-export function searchDocs(config, query, topK = 8) {
-  return requestAuth(config, '/docs/search', {
+export function searchDocs(query, topK = 8) {
+  return requestAuth(null, '/docs/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, topK })
   })
 }
 
-export function askDocs(config, query) {
-  return requestAuth(config, '/docs/ask', {
+export function askDocs(query) {
+  return requestAuth(null, '/docs/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query })
