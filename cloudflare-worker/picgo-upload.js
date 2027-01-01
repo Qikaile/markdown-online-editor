@@ -1104,47 +1104,84 @@ async function readDocsIndex(env, key) {
   }
 }
 
-async function docsDeleteItem(binding, key) {
-  if (!binding || !binding.items) return
-  const items = binding.items
-  if (typeof items.delete === 'function') return items.delete(key)
-  if (typeof items.remove === 'function') return items.remove(key)
+async function docsFindItem(binding, key, itemId) {
+  if (!binding || !binding.items || typeof binding.items.list !== 'function') return null
+  for (let page = 1; page <= 3; page++) {
+    const listed = await binding.items.list({ per_page: 50, page })
+    const result = listed && (listed.result || listed)
+    const rows = Array.isArray(result) ? result : (Array.isArray(result && result.result) ? result.result : [])
+    if (!rows.length) break
+    const found = rows.find(item => item && ((itemId && item.id === itemId) || item.key === key))
+    if (found) return found
+    const info = listed && listed.result_info
+    if (info && Number(info.total_count) <= page * 50) break
+  }
   return null
 }
 
+async function docsDeleteItem(binding, key, itemId) {
+  if (!binding || !binding.items || typeof binding.items.delete !== 'function') return
+  let targetId = itemId
+  if (!targetId) {
+    const item = await docsFindItem(binding, key)
+    targetId = item && item.id
+  }
+  if (targetId) return binding.items.delete(targetId)
+}
+
 async function docsUploadItem(binding, key, content, metadata) {
-  const blob = new Blob([String(content || '')], { type: 'text/markdown;charset=utf-8' })
-  const options = { metadata }
-  if (binding.items && typeof binding.items.uploadAndPoll === 'function') {
-    return binding.items.uploadAndPoll(key, blob, options)
+  if (!binding || !binding.items || typeof binding.items.upload !== 'function') {
+    throw new Error('AI Search 绑定不支持文件上传')
   }
-  if (binding.items && typeof binding.items.upload === 'function') {
-    return binding.items.upload(key, blob, options)
+  return binding.items.upload(key, String(content || ''), { metadata })
+}
+
+async function docsWaitIndexed(binding, key, itemId, maxMs) {
+  const deadline = Date.now() + (maxMs || 8000)
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 450))
+    if (!binding || !binding.items || typeof binding.items.list !== 'function') return false
+    try {
+      const listed = await binding.items.list({ per_page: 50, page: 1 })
+      const result = listed && (listed.result || listed)
+      const rows = Array.isArray(result) ? result : (Array.isArray(result && result.result) ? result.result : [])
+      const item = rows.find(row => row && ((itemId && row.id === itemId) || row.key === key))
+      if (!item) continue
+      if (item.status === 'completed') return true
+      if (item.status === 'error') throw new Error(item.error || '索引失败')
+    } catch (e) {
+      if (e && e.message && e.message.includes('索引失败')) throw e
+    }
   }
-  throw new Error('AI Search 绑定不支持文件上传')
+  return false
 }
 
 async function docsSearchChunks(binding, query, userHash, topK) {
-  const common = {
-    query,
-    retrieval: {
-      retrieval_type: 'hybrid',
-      match_threshold: 0.3,
-      max_num_results: 50
-    }
+  const retrieval = {
+    retrieval_type: 'hybrid',
+    match_threshold: 0.3,
+    max_num_results: 50,
+    filters: { user: { $eq: userHash } }
   }
+  const request = { query, ai_search_options: { retrieval } }
   let result
   try {
-    result = await binding.search(
-      Object.assign({}, common, {
-        retrieval: Object.assign({}, common.retrieval, { filters: { user: { eq: userHash } } })
-      })
-    )
+    result = await binding.search(request)
   } catch (e) {
-    // 部分实例元数据过滤语法不同，检索后仍会在服务端按 user 严格过滤
-    result = await binding.search(common)
+    // 若实例过滤语法不兼容，退回到无过滤检索，仍由下方按 user 严格筛选
+    result = await binding.search({
+      query,
+      ai_search_options: {
+        retrieval: {
+          retrieval_type: 'hybrid',
+          match_threshold: 0.3,
+          max_num_results: 50
+        }
+      }
+    })
   }
-  const chunks = Array.isArray(result && result.chunks) ? result.chunks : []
+  const payload = result && result.result ? result.result : result
+  const chunks = Array.isArray(payload && payload.chunks) ? payload.chunks : []
   return chunks
     .filter(item => {
       const meta = item && item.item && item.item.metadata
@@ -1208,21 +1245,31 @@ async function handleDocsRoute(request, env, url) {
     }
     const docId = await docsHexDigest(`${userHash}|${title}`, 8)
     const key = `u/${userHash}/${docId}.md`
+    const list = await readDocsIndex(env, indexPath)
+    const prev = list.find(item => item && item.id === docId)
     try {
-      await docsDeleteItem(env.DOCS_SEARCH, key)
+      await docsDeleteItem(env.DOCS_SEARCH, key, prev && prev.itemId)
     } catch (e) {
       // 首次存入时条目不存在，忽略删除失败，由后续上传反馈真实错误
     }
+    let uploaded
     try {
-      await docsUploadItem(env.DOCS_SEARCH, key, content, { user: userHash, title })
+      uploaded = await docsUploadItem(env.DOCS_SEARCH, key, content, { user: userHash, title })
     } catch (e) {
       return authJson(request, env, { message: '写入 AI Search 失败：' + (e && e.message ? e.message : '未知错误') }, 502)
     }
+    const payload = uploaded && uploaded.result ? uploaded.result : uploaded
+    const itemId = payload && payload.id ? String(payload.id) : ''
+    let indexed = false
+    try {
+      indexed = await docsWaitIndexed(env.DOCS_SEARCH, key, itemId, 8000)
+    } catch (e) {
+      return authJson(request, env, { message: '知识库索引失败：' + (e && e.message ? e.message : '未知错误') }, 502)
+    }
     const updatedAt = new Date().toISOString()
-    const list = await readDocsIndex(env, indexPath)
     const next = list
       .filter(item => item && item.id !== docId)
-      .concat([{ id: docId, title, key, updatedAt, size, source: 'jianguoyun' }])
+      .concat([{ id: docId, title, key, itemId, updatedAt, size, source: 'jianguoyun' }])
       .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
       .slice(0, 500)
     await env.SETTINGS_KV.put(indexPath, JSON.stringify(next))
@@ -1232,7 +1279,10 @@ async function handleDocsRoute(request, env, url) {
       title,
       updatedAt,
       size,
-      message: '已同步到知识库，坚果云原文不变'
+      indexed,
+      message: indexed
+        ? '已同步到知识库，坚果云原文不变'
+        : '已同步到知识库，索引将在稍后完成，坚果云原文不变'
     })
   }
 
@@ -1244,12 +1294,13 @@ async function handleDocsRoute(request, env, url) {
       return authJson(request, env, { message: '文档 ID 无效' }, 400)
     }
     const key = `u/${userHash}/${id}.md`
+    const list = await readDocsIndex(env, indexPath)
+    const target = list.find(item => item && item.id === id)
     try {
-      await docsDeleteItem(env.DOCS_SEARCH, key)
+      await docsDeleteItem(env.DOCS_SEARCH, key, target && target.itemId)
     } catch (e) {
       // 条目可能已被删除，仍继续清理 KV 清单
     }
-    const list = await readDocsIndex(env, indexPath)
     const next = list.filter(item => item && item.id !== id)
     if (next.length) await env.SETTINGS_KV.put(indexPath, JSON.stringify(next))
     else await env.SETTINGS_KV.delete(indexPath)
@@ -1729,6 +1780,12 @@ export default {
     if (request.method === 'POST' && url.pathname === '/ai/route') {
       const parsed = await readJsonBody(request)
       if (parsed.error) return parsed.error
+      if (parsed.body && parsed.body.task === 'translate') {
+        const session = await currentSession(request, env)
+        if (!session) {
+          return authJson(request, env, { message: '请先登录账号后再使用翻译功能' }, 401)
+        }
+      }
       return runAiTextRoute(parsed.body || {}, env)
     }
 
@@ -1854,6 +1911,10 @@ export default {
     // DeepL 翻译代理：api-free.deepl.com 不允许浏览器跨域，由 Worker 透传 Authorization；
     // 请求未带 Key 时回退 Worker 环境变量 DEEPL_API_KEY，两者都没有则返回 401
     if (request.method === 'POST' && url.pathname === '/deepl/translate') {
+      const session = await currentSession(request, env)
+      if (!session) {
+        return authJson(request, env, { message: '请先登录账号后再使用翻译功能' }, 401)
+      }
       const envKey = String(env.DEEPL_API_KEY || '').trim()
       const headerAuth = request.headers.get('Authorization')
       const auth = headerAuth || (envKey ? `DeepL-Auth-Key ${envKey}` : '')

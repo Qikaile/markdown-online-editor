@@ -424,7 +424,7 @@ data
 | 显示行号 | 点击顶栏三横线图标，在源码编辑区左侧显示或隐藏行号，开关状态保存在浏览器本地 |
 | 图床上传 | 在「账号与云端设置 → 图床与 TinyPNG 压缩」中启用并填写云端 PicGo 兼容上传接口，插入、拖拽或粘贴图片时按 PicGo JSON 协议上传并插入返回的图片地址；可开启 TinyPNG 自动压缩；未启用或上传失败时回退为 base64 内嵌图片 |
 | AI 写作助手 | 在「账号与云端设置 → AI 写作助手」中配置模型与 Cloudflare 凭证；工具栏星芒下拉提供润色、改写、续写、摘要、翻译成英文，先生成建议并展示在右侧「AI 建议编辑」面板，可补充批注重新生成，点「接受并写入」才改动正文 |
-| DeepL 翻译 | 在「账号与云端设置 → DeepL 翻译」中配置 DeepL API Key；工具栏翻译下拉支持「翻译选中文字」与「翻译全文」，可快速切换目标语言 |
+| DeepL 翻译 | 需先登录账号；在「账号与云端设置 → DeepL 翻译」中配置 DeepL API Key（可留空使用 Worker 环境变量）；星芒 AI 菜单的翻译支持中、英、日、韩四语种，有选区译选区，无选区译全文 |
 | Gemini AI 聊天 | 顶栏聊天气泡图标打开侧边聊天抽屉；连接配置在「账号与云端设置 → Gemini AI 聊天」中填写，统一通过 Worker 代理（复用顶部云端 Worker 地址的 `/gemini` 端点）请求 Gemini，回复可一键插入文档末尾，抽屉内可清除聊天消息 |
 | 账号与云端设置 | 顶栏用户图标是这五项服务的统一入口，可一次管理 WebDAV、图床、TinyPNG、AI 写作、DeepL、Gemini 全部账号与密钥；使用 GitHub 或邮箱验证码登录后支持加密上传与一键恢复 |
 
@@ -461,7 +461,7 @@ TinyPNG 官方接口不允许浏览器直接跨域，因此 Worker 同时提供 
    - Account ID：登录 Cloudflare Dashboard → 左侧「Workers & Pages」或账户主页右侧即可复制。
    - API Token：右上角头像 → My Profile → API Tokens → Create Token，使用 Custom token 并添加 `Account → Workers AI → Read` 权限（或选用含 Workers AI 读取权限的模板），Token 只显示一次，请妥善保存。
    - 这两项留空时，Worker 会回退读取环境变量 `CF_ACCOUNT_ID` 与 `CF_API_TOKEN`（可在 Worker → Settings → Variables and Secrets 中以 Secret 形式添加，或用 `wrangler secret put CF_ACCOUNT_ID` / `wrangler secret put CF_API_TOKEN` 上传）。弹窗填写的凭证优先级高于环境变量，会保存在浏览器本地并随账号登录加密同步到 KV。
-2. DeepL 翻译：DeepL 官方接口不返回允许浏览器跨域的响应头，因此统一经 Worker `/deepl/translate` 转发。在 [developers.deepl.com](https://developers.deepl.com/api-key) 申请 Free 或 Pro API Key，填入「账号与云端设置 → DeepL 翻译」；Worker 地址留空即自动继承顶部云端 Worker 地址；目标语言支持简体中文、英语、日语、韩语、法语、德语、西班牙语、俄语。API Key 仅保存在当前浏览器本地，随请求透传给 Worker。
+2. DeepL 翻译：需登录后使用，未登录时前端拦截提示登录，Worker 侧 `/deepl/translate` 与 `/ai/route` 的翻译任务也校验会话并返回 401。DeepL 官方接口不返回允许浏览器跨域的响应头，因此统一经 Worker `/deepl/translate` 转发。在 [developers.deepl.com](https://developers.deepl.com/api-key) 申请 Free 或 Pro API Key，填入「账号与云端设置 → DeepL 翻译」；Worker 地址留空即自动继承顶部云端 Worker 地址；目标语言支持简体中文、英语、日语、韩语、法语、德语、西班牙语、俄语。API Key 仅保存在当前浏览器本地，随请求透传给 Worker。
 3. 工具栏操作：星芒下拉可润色、改写、续写、提炼摘要与翻译成英文。选中文字后发起即作为批注原文，未选中时基于全文生成。结果不会直接替换正文，而是进入右侧「AI 建议编辑」面板，可补充批注点「按批注重写」，确认后点「接受并写入」或「拒绝」；翻译下拉可选择「翻译选中文字」或「翻译全文」及目标语言。
 4. 两种方式都可用且可并存：直接在设置弹窗中填写凭证（推荐，无需配置 Worker 环境变量），或在 Worker → Settings → Variables and Secrets 中以 Secret 形式添加 `CF_ACCOUNT_ID`、`CF_API_TOKEN`、`GITHUB_TOKEN`、`GITHUB_REPO`；弹窗填写优先级高于环境变量，留空才回退环境变量。
 

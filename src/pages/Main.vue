@@ -1897,9 +1897,14 @@ export default {
       }
       return map[raw] || ''
     },
-    // 翻译统一入口：默认走 DeepL（未填 Key 时用 Worker 环境变量 DEEPL_API_KEY），不可用时回退 AI 精翻；
+    // 翻译统一入口：需登录后使用，默认走 DeepL，不可用时回退 AI 精翻；
     // 有选区译选区并替换，无选区译全文
     async runTranslateAction(target, selected, scope) {
+      if (!this.accountSession) {
+        this.$message({ type: 'warning', message: '请先登录账号后再使用翻译功能' })
+        this.accountDialogVisible = true
+        return
+      }
       const code = this.normalizeTranslateTarget(target)
       if (!code) {
         this.$message({ type: 'warning', message: '翻译目前支持中文、英文、日文、韩文' })
@@ -1968,6 +1973,11 @@ export default {
     },
     // 工具条翻译按钮回调：scope=settings 进设置，其余按统一入口处理
     async runDeeplAction(scope, target, selected) {
+      if (!this.accountSession) {
+        this.$message({ type: 'warning', message: '请先登录账号后再使用翻译功能' })
+        this.accountDialogVisible = true
+        return
+      }
       if (scope === 'settings' || target === 'settings') {
         this.onOpenDeepl()
         return
